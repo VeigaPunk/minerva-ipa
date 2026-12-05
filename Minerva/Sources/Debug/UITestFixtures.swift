@@ -75,7 +75,8 @@ private final class FixtureResponse: HTTPResponse {
     func close() {}
 }
 
-/// Simulated download: Preparing… for 0.6 s, then 0 → 100 % over ~4 s, then a small valid EPUB/PDF in Documents.
+/// Simulated download: Preparing… for 0.6 s, then 0 → 100 % over ~10 s, then a small valid EPUB/PDF in Documents.
+/// Slow on purpose: XCUITest waits for the app to idle between steps, so a short transfer is over before it looks.
 @MainActor
 final class FixtureDownloader {
     func run(_ work: Work, center: DownloadCenter) {
@@ -86,9 +87,9 @@ final class FixtureDownloader {
                 center.began(work.id)
                 let epub = work.fileExtension == "epub"
                 let total: Int64 = epub ? 1_143_210 : 2_411_724
-                let steps: Int64 = 20
+                let steps: Int64 = 40
                 for step in 1...steps {
-                    try await Task.sleep(nanoseconds: 200_000_000)
+                    try await Task.sleep(nanoseconds: 250_000_000)
                     center.progressed(work.id, DownloadProgress(written: total * step / steps, expected: total))
                 }
                 let data = epub ? FixtureFiles.epub(for: work) : FixtureFiles.pdf(for: work)

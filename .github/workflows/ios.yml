@@ -96,6 +96,13 @@ jobs:
       - name: Verify IPA
         run: scripts/verify-ipa.sh build/minerva.ipa
 
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: minerva-ipa
+          path: build/minerva.ipa
+          if-no-files-found: error
+
       - name: Boot iPhone 17 simulator
         id: sim
         run: |
@@ -185,12 +192,6 @@ jobs:
             xcrun xcresulttool export attachments --path "$bundle" --output-path "$out"
           done
 
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: minerva-ipa
-          path: build/minerva.ipa
-          if-no-files-found: error
 
       - name: Upload screenshots
         if: always()
