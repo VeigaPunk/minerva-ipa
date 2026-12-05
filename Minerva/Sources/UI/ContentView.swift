@@ -35,8 +35,9 @@ struct ContentView: View {
                 .font(Typography.brand)
                 .foregroundColor(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
+
             if metrics.landscape || !compact {
-                // Android keeps the tagline in landscape; only a short portrait window drops it for results.
+                // Unlike Android's compact-height landscape layout, keep the subtitle with tight spacing.
                 Text(Strings.tagline)
                     .font(Typography.subtitle)
                     .foregroundColor(Palette.inkMuted)

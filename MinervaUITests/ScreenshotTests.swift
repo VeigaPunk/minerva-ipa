@@ -30,9 +30,9 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(firstCard.waitForExistence(timeout: 15), "books results never appeared")
         XCTAssertEqual(app.elements("resultCard").count, 5)
         XCTAssertEqual(app.element("resultsCount").label.lowercased(), "5 matches")
-        XCTAssertEqual(firstCard.staticTexts["Middlemarch"].count, 1, "creator repeated the title")
-        XCTAssertEqual(firstCard.elements("resultAuthor").count, 0)
-        XCTAssertEqual(app.elements("resultCard").element(boundBy: 1).elements("resultAuthor").count, 1)
+        XCTAssertEqual(firstCard.staticTexts.matching(identifier: "Middlemarch").count, 1, "creator repeated the title")
+        XCTAssertFalse(app.element("resultAuthor").exists)
+        XCTAssertEqual(app.elements("resultCard").element(boundBy: 1).staticTexts.matching(identifier: "George Eliot").count, 1)
         XCTAssertEqual(app.buttons.matching(identifier: "downloadButton").count, 5)
         Screenshots.capture("02-books-results", in: self)
 
