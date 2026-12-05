@@ -177,6 +177,18 @@ jobs:
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
             test-without-building
 
+      # What the live downloads (and the fixture download) left in the app's Documents folder.
+      - name: List downloaded files (non-gating)
+        continue-on-error: true
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          docs="$(xcrun simctl get_app_container "$UDID" com.minervaapk data)/Documents"
+          {
+            ls -l "$docs"
+            file "$docs"/*
+          } | tee build/screenshots/documents.txt
+
       - name: Export test attachments (non-gating)
         if: always()
         continue-on-error: true

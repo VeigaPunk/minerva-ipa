@@ -1,6 +1,7 @@
 import XCTest
 
 /// Non-gating smoke test against the real catalogs. Runs only with `MINERVA_LIVE=1`; no fixtures.
+/// Searches and downloads one book (LibGen key resolution + CDN) and one paper (Sci-Hub) for real.
 final class LiveSmokeTests: XCTestCase {
     private static let welcomeTitle = "What would you like to read?"
 
@@ -8,7 +9,8 @@ final class LiveSmokeTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["MINERVA_LIVE"] == "1" else {
             throw XCTSkip("Live catalog smoke test runs only with MINERVA_LIVE=1.")
         }
-        continueAfterFailure = false
+        // Every stage is attempted and recorded, even when an earlier catalog is down.
+        continueAfterFailure = true
     }
 
     @MainActor
@@ -25,6 +27,9 @@ final class LiveSmokeTests: XCTestCase {
         let books = waitForOutcome(app, timeout: 45)
         Screenshots.capture("live-books", in: self)
         XCTAssertNotNil(books, "Books search showed neither results nor a state title within 45 s")
+        if books == "results" {
+            download(app, "live-books-download", timeout: 150)
+        }
 
         // Clear (resets to welcome), switch to Papers, search a DOI.
         app.clear(field)
@@ -34,6 +39,18 @@ final class LiveSmokeTests: XCTestCase {
         let papers = waitForOutcome(app, timeout: 45)
         Screenshots.capture("live-papers", in: self)
         XCTAssertNotNil(papers, "Papers search showed neither results nor a state title within 45 s")
+        if papers == "results" {
+            download(app, "live-papers-download", timeout: 150)
+        }
+    }
+
+    /// Taps the first Download and waits for its Share button: the file really arrived in Documents.
+    @MainActor
+    private func download(_ app: XCUIApplication, _ name: String, timeout: TimeInterval) {
+        app.buttons.matching(identifier: "downloadButton").firstMatch.tap()
+        let finished = app.buttons["downloadShare"].waitForExistence(timeout: timeout)
+        Screenshots.capture(name, in: self)
+        XCTAssertTrue(finished, "\(name): the download did not finish within \(Int(timeout)) s")
     }
 
     /// "results" once a card shows, or the state title once a non-welcome state (empty/error) shows; nil on timeout.

@@ -76,6 +76,16 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 - adapted: 14
 - deferred: 3 (#23 completion notification, #41 process-death state restoration, #44 F-Droid/fastlane metadata)
 
+## Small differences inside ported features
+
+- Downloads from Sci-Hub, arXiv, Gutenberg and publishers send the catalog's browser User-Agent; Android's Download
+  Manager sent its own. LibGen CDN downloads send the system default.
+- A LibGen `ads.php` page larger than 128 KiB counts as carrying no key (Android scanned its first 128 KiB). The live
+  page is about 20 KiB.
+- JSON nested deeper than 512 levels is rejected as an unreadable response. Android reached the same message through
+  a stack overflow.
+- One idle timeout per request replaces Android's connect + read timeout pair.
+
 ## Evidence
 
 - Unit tests (`MinervaCore/Tests`): the four Android test classes ported assertion for assertion, plus parser tests
@@ -85,5 +95,6 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
   file bytes, Sci-Hub PDF probe (206 `application/pdf`), Crossref DOI and search (200), arXiv search and id lookup
   (200), Semantic Scholar (200). Gutendex answered once in 68 s and timed out once at 30 s: the fallback is as slow
   from here as it is for the Android app.
-- CI (`.github/workflows/ios.yml`): device IPA build, IPA structure check, simulator UI tests with screenshots.
+- CI (`.github/workflows/ios.yml`): device IPA build, IPA structure check, simulator UI tests with screenshots, and a
+  non-gating live step that searches the real catalogs and downloads one book and one paper in the simulator.
 - Not verified: installation on a physical device. The build host has no macOS and no iOS device.
