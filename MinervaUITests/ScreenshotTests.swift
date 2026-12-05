@@ -130,7 +130,8 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.element("stateBody").waitFor(
             label: "No LibGen or Gutenberg EPUB/PDF matched “no such book”. Try a surname or a shorter title.",
             timeout: 20), "the panel stayed on Searching… after the search finished")
-        XCTAssertTrue(app.element("stateTitle").waitFor(label: "Nothing found", timeout: 1))
+        // Title and body render together; XCTest polls predicates about once a second, so read the title directly.
+        XCTAssertEqual(app.element("stateTitle").label, "Nothing found")
     }
 
     @MainActor
