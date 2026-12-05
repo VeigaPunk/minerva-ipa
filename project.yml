@@ -1,0 +1,77 @@
+# XcodeGen 2.49.0 spec. Generate with `xcodegen generate` (output Minerva.xcodeproj is git-ignored).
+name: Minerva
+
+options:
+  bundleIdPrefix: com.minervaapk
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+  # XcodeGen's preset puts SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG in Debug only; Release stays DEBUG-free,
+  # so every `#if DEBUG` test hook is compiled out of the shipped IPA.
+
+packages:
+  MinervaCore:
+    path: MinervaCore
+
+targets:
+  Minerva:
+    type: application
+    platform: iOS
+    sources:
+      - path: Minerva/Sources
+      # Groups (not folder references): fonts, licence texts and the compiled Assets.car land flat in the
+      # bundle root, which is what UIAppFonts in Info.plist expects.
+      - path: Minerva/Resources
+        buildPhase: resources
+    dependencies:
+      - package: MinervaCore
+        product: MinervaCore
+    settings:
+      base:
+        PRODUCT_NAME: Minerva
+        PRODUCT_BUNDLE_IDENTIFIER: com.minervaapk
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Minerva/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+
+  MinervaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: MinervaUITests
+    dependencies:
+      - target: Minerva
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.minervaapk.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Minerva
+
+schemes:
+  Minerva:
+    build:
+      targets:
+        Minerva: all
+        MinervaUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - MinervaUITests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release

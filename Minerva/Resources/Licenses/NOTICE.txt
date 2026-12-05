@@ -1,0 +1,26 @@
+Minerva for iOS — licensing notice
+
+Minerva for iOS is a port of Minerva (https://github.com/VeigaPunk/minerva-app).
+Its original source code is free software licensed under the GNU General
+Public License, version 3 or later (GPL-3.0-or-later). The full text is in the
+LICENSE file at the root of the source repository.
+
+The launcher artwork is a separate work. Third-party components keep their
+own licences, listed below.
+
+Wisdom Owl artwork — CC0 1.0
+  The Wisdom Owl artwork was generated with ChatGPT for this project. To the
+  extent any copyright or related rights exist in the generated output, the
+  project waives them under CC0 1.0 Universal. The GPL does not apply to that
+  artwork. Full text: wisdom_owl_cc0.txt
+
+JetBrains Mono NL Nerd Font — SIL Open Font License 1.1
+  Copyright 2020 The JetBrains Mono Project Authors
+  (https://github.com/JetBrains/JetBrainsMono)
+  The bundled Regular and Medium font files are licensed under the SIL Open
+  Font License, version 1.1. Full text: jetbrains_mono_license.txt
+
+SwiftSoup 2.14.5 — MIT License
+  Copyright (c) 2009-2025 Jonathan Hedley <https://jsoup.org/>
+  Copyright (c) 2016-2025 Nabil Chatbi (Swift port)
+  Full text: swiftsoup_license.txt

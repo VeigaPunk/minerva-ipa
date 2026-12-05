@@ -1,0 +1,220 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  XCODEGEN_VERSION: "2.49.0"
+  # sha256 of xcodegen.zip as published in the GitHub release asset digest for 2.49.0.
+  XCODEGEN_SHA256: ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Select Xcode 26.6
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+          swift --version
+
+      - name: Cache XcodeGen
+        id: cache-xcodegen
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/xcodegen
+          key: xcodegen-${{ runner.os }}-${{ env.XCODEGEN_VERSION }}
+
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/spm
+            MinervaCore/.build
+          key: spm-${{ runner.os }}-${{ hashFiles('MinervaCore/Package.swift', 'MinervaCore/Package.resolved', 'project.yml') }}
+          restore-keys: |
+            spm-${{ runner.os }}-
+
+      - name: Install XcodeGen
+        if: steps.cache-xcodegen.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/xcodegen" "$HOME/.local"
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen/xcodegen.zip" | shasum -a 256 -c -
+          rm -rf "$HOME/.local/xcodegen"
+          unzip -q "$RUNNER_TEMP/xcodegen/xcodegen.zip" -d "$HOME/.local"
+
+      - name: Put XcodeGen on PATH
+        run: |
+          echo "$HOME/.local/xcodegen/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/xcodegen/bin/xcodegen" --version
+
+      - name: MinervaCore unit tests
+        run: swift test --package-path MinervaCore
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build device app (Release, unsigned)
+        run: |
+          args=(-project Minerva.xcodeproj -scheme Minerva -configuration Release
+                -sdk iphoneos -destination generic/platform=iOS
+                -derivedDataPath build/dd -clonedSourcePackagesDirPath build/spm
+                CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
+                build)
+          if command -v xcbeautify >/dev/null 2>&1; then
+            set -o pipefail
+            xcodebuild "${args[@]}" | xcbeautify --renderer github-actions
+          else
+            xcodebuild -quiet "${args[@]}"
+          fi
+
+      - name: Package IPA
+        run: scripts/package-ipa.sh build/dd/Build/Products/Release-iphoneos/Minerva.app build/minerva.ipa
+
+      - name: Verify IPA
+        run: scripts/verify-ipa.sh build/minerva.ipa
+
+      - name: Boot iPhone 17 simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          devices = json.load(sys.stdin)["devices"]
+          best = None
+          for runtime, items in devices.items():
+              m = re.search(r"iOS-(\d+)-(\d+)(?:-(\d+))?$", runtime)
+              if not m:
+                  continue
+              version = tuple(int(x or 0) for x in m.groups())
+              for d in items:
+                  if d.get("name") == "iPhone 17" and d.get("isAvailable", True):
+                      if best is None or version > best[0]:
+                          best = (version, d["udid"], runtime)
+          if best is None:
+              sys.exit("no available iPhone 17 simulator")
+          print(best[1])
+          print("runtime: %s" % best[2], file=sys.stderr)
+          ')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+
+      # Simulator builds are ad-hoc signed ("-", manual style, no team): the UI-test runner bundle must be
+      # signed to launch on the simulator, and "-" needs no Apple account. Entitlements stay empty.
+      - name: UI tests (fixtures, screenshots)
+        env:
+          TEST_RUNNER_MINERVA_SCREENSHOT_DIR: ${{ github.workspace }}/build/screenshots
+        run: |
+          mkdir -p build/screenshots
+          args=(-project Minerva.xcodeproj -scheme Minerva -configuration Debug
+                -destination "id=${{ steps.sim.outputs.udid }}"
+                -derivedDataPath build/dd-sim -clonedSourcePackagesDirPath build/spm
+                -resultBundlePath build/UITests.xcresult
+                -only-testing:MinervaUITests/ScreenshotTests
+                CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
+                test)
+          if command -v xcbeautify >/dev/null 2>&1; then
+            set -o pipefail
+            xcodebuild "${args[@]}" | xcbeautify --renderer github-actions
+          else
+            xcodebuild -quiet "${args[@]}"
+          fi
+
+      - name: Launch check
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          mkdir -p build/screenshots
+          xcrun simctl install "$UDID" build/dd-sim/Build/Products/Debug-iphonesimulator/Minerva.app
+          xcrun simctl launch "$UDID" com.minervaapk
+          sleep 8
+          xcrun simctl io "$UDID" screenshot build/screenshots/00-launch.png
+          if ! xcrun simctl spawn "$UDID" launchctl list | grep -F com.minervaapk; then
+            echo "::error::Minerva is not running 8 s after launch"
+            exit 1
+          fi
+
+      - name: Live smoke test (non-gating)
+        continue-on-error: true
+        env:
+          TEST_RUNNER_MINERVA_LIVE: "1"
+          TEST_RUNNER_MINERVA_SCREENSHOT_DIR: ${{ github.workspace }}/build/screenshots
+        run: |
+          xcodebuild -project Minerva.xcodeproj -scheme Minerva -configuration Debug \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/dd-sim -clonedSourcePackagesDirPath build/spm \
+            -resultBundlePath build/LiveSmoke.xcresult \
+            -only-testing:MinervaUITests/LiveSmokeTests \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
+            test-without-building
+
+      - name: Export test attachments (non-gating)
+        if: always()
+        continue-on-error: true
+        run: |
+          if ! xcrun xcresulttool export attachments --help >/dev/null 2>&1; then
+            echo "xcresulttool export attachments not available; skipping"
+            exit 0
+          fi
+          for bundle in build/UITests.xcresult build/LiveSmoke.xcresult; do
+            [[ -d "$bundle" ]] || continue
+            out="build/attachments/$(basename "$bundle" .xcresult)"
+            mkdir -p "$out"
+            xcrun xcresulttool export attachments --path "$bundle" --output-path "$out"
+          done
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: minerva-ipa
+          path: build/minerva.ipa
+          if-no-files-found: error
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: |
+            build/screenshots
+            build/attachments
+          if-no-files-found: error
+
+      - name: Zip test results
+        if: failure()
+        run: |
+          shopt -s nullglob
+          bundles=(build/*.xcresult)
+          if (( ${#bundles[@]} )); then
+            (cd build && zip -qry xcresult.zip "${bundles[@]#build/}")
+          fi
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcresult
+          path: build/xcresult.zip
+          if-no-files-found: ignore

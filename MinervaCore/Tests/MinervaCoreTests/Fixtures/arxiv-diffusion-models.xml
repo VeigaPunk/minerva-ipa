@@ -1,0 +1,593 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/xncIb7iSTBDPcKs2ZyVU/7TWdQA</id>
+  <title>arXiv Query: search_query=all:diffusion OR all:models&amp;id_list=&amp;start=0&amp;max_results=20</title>
+  <updated>2026-12-05T19:23:25Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:diffusion+OR+all:models&amp;start=0&amp;max_results=20&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>20</opensearch:itemsPerPage>
+  <opensearch:totalResults>1331637</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2312.03397v1</id>
+    <title>Generalized Contrastive Divergence: Joint Training of Energy-Based Model and Diffusion Model through Inverse Reinforcement Learning</title>
+    <updated>2023-12-06T10:10:21Z</updated>
+    <link href="https://arxiv.org/abs/2312.03397v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2312.03397v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We present Generalized Contrastive Divergence (GCD), a novel objective function for training an energy-based model (EBM) and a sampler simultaneously. GCD generalizes Contrastive Divergence (Hinton, 2002), a celebrated algorithm for training EBM, by replacing Markov Chain Monte Carlo (MCMC) distribution with a trainable sampler, such as a diffusion model. In GCD, the joint training of EBM and a diffusion model is formulated as a minimax problem, which reaches an equilibrium when both models converge to the data distribution. The minimax learning with GCD bears interesting equivalence to inverse reinforcement learning, where the energy corresponds to a negative reward, the diffusion model is a policy, and the real data is expert demonstrations. We present preliminary yet promising results showing that joint training is beneficial for both EBM and a diffusion model. GCD enables EBM training without MCMC while improving the sample quality of a diffusion model.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-12-06T10:10:21Z</published>
+    <arxiv:comment>NeurIPS 2023 Workshop on Diffusion Models</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Sangwoong Yoon</name>
+    </author>
+    <author>
+      <name>Dohyun Kwon</name>
+    </author>
+    <author>
+      <name>Himchan Hwang</name>
+    </author>
+    <author>
+      <name>Yung-Kyun Noh</name>
+    </author>
+    <author>
+      <name>Frank C. Park</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2401.08741v1</id>
+    <title>Fixed Point Diffusion Models</title>
+    <updated>2024-01-16T18:55:54Z</updated>
+    <link href="https://arxiv.org/abs/2401.08741v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2401.08741v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We introduce the Fixed Point Diffusion Model (FPDM), a novel approach to image generation that integrates the concept of fixed point solving into the framework of diffusion-based generative modeling. Our approach embeds an implicit fixed point solving layer into the denoising network of a diffusion model, transforming the diffusion process into a sequence of closely-related fixed point problems. Combined with a new stochastic training method, this approach significantly reduces model size, reduces memory usage, and accelerates training. Moreover, it enables the development of two new techniques to improve sampling efficiency: reallocating computation across timesteps and reusing fixed point solutions between timesteps. We conduct extensive experiments with state-of-the-art models on ImageNet, FFHQ, CelebA-HQ, and LSUN-Church, demonstrating substantial improvements in performance and efficiency. Compared to the state-of-the-art DiT model, FPDM contains 87% fewer parameters, consumes 60% less memory during training, and improves image generation quality in situations where sampling computation or time is limited. Our code and pretrained models are available at https://lukemelas.github.io/fixed-point-diffusion-models.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-01-16T18:55:54Z</published>
+    <arxiv:comment>Project page: https://lukemelas.github.io/fixed-point-diffusion-models</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Xingjian Bai</name>
+    </author>
+    <author>
+      <name>Luke Melas-Kyriazi</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2405.03150v2</id>
+    <title>Video Diffusion Models: A Survey</title>
+    <updated>2024-11-17T00:40:09Z</updated>
+    <link href="https://arxiv.org/abs/2405.03150v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2405.03150v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Diffusion generative models have recently become a powerful technique for creating and modifying high-quality, coherent video content. This survey provides a comprehensive overview of the critical components of diffusion models for video generation, including their applications, architectural design, and temporal dynamics modeling. The paper begins by discussing the core principles and mathematical formulations, then explores various architectural choices and methods for maintaining temporal consistency. A taxonomy of applications is presented, categorizing models based on input modalities such as text prompts, images, videos, and audio signals. Advancements in text-to-video generation are discussed to illustrate the state-of-the-art capabilities and limitations of current approaches. Additionally, the survey summarizes recent developments in training and evaluation practices, including the use of diverse video and image datasets and the adoption of various evaluation metrics to assess model performance. The survey concludes with an examination of ongoing challenges, such as generating longer videos and managing computational costs, and offers insights into potential future directions for the field. By consolidating the latest research and developments, this survey aims to serve as a valuable resource for researchers and practitioners working with video diffusion models. Website: https://github.com/ndrwmlnk/Awesome-Video-Diffusion-Models</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-05-06T04:01:42Z</published>
+    <arxiv:comment>https://github.com/ndrwmlnk/Awesome-Video-Diffusion-Models</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Andrew Melnik</name>
+    </author>
+    <author>
+      <name>Michal Ljubljanac</name>
+    </author>
+    <author>
+      <name>Cong Lu</name>
+    </author>
+    <author>
+      <name>Qi Yan</name>
+    </author>
+    <author>
+      <name>Weiming Ren</name>
+    </author>
+    <author>
+      <name>Helge Ritter</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2311.03226v1</id>
+    <title>LDM3D-VR: Latent Diffusion Model for 3D VR</title>
+    <updated>2023-11-06T16:12:10Z</updated>
+    <link href="https://arxiv.org/abs/2311.03226v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2311.03226v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Latent diffusion models have proven to be state-of-the-art in the creation and manipulation of visual outputs. However, as far as we know, the generation of depth maps jointly with RGB is still limited. We introduce LDM3D-VR, a suite of diffusion models targeting virtual reality development that includes LDM3D-pano and LDM3D-SR. These models enable the generation of panoramic RGBD based on textual prompts and the upscaling of low-resolution inputs to high-resolution RGBD, respectively. Our models are fine-tuned from existing pretrained models on datasets containing panoramic/high-resolution RGB images, depth maps and captions. Both models are evaluated in comparison to existing related methods.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-11-06T16:12:10Z</published>
+    <arxiv:comment>Accepted to Workshop on Diffusion Models, NeurIPS 2023</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Gabriela Ben Melech Stan</name>
+    </author>
+    <author>
+      <name>Diana Wofk</name>
+    </author>
+    <author>
+      <name>Estelle Aflalo</name>
+    </author>
+    <author>
+      <name>Shao-Yen Tseng</name>
+    </author>
+    <author>
+      <name>Zhipeng Cai</name>
+    </author>
+    <author>
+      <name>Michael Paulitsch</name>
+    </author>
+    <author>
+      <name>Vasudev Lal</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2605.22586v4</id>
+    <title>A Tutorial on Diffusion Theory: From Differential Equations to Diffusion Models</title>
+    <updated>2026-11-22T20:15:52Z</updated>
+    <link href="https://arxiv.org/abs/2605.22586v4" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2605.22586v4" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Diffusion models have emerged as a leading framework for generative modeling, yet their mathematical foundations are often presented in separate treatments. This tutorial offers a unified, self-contained introduction organized into three parts. First, we construct a forward generative stochastic differential equation (SDE) that transports noise to data, marginalize over the clean data endpoint, and derive training objectives directly from the forward dynamics. Second, we begin with a conditional path from data to noise, marginalize it to obtain the forward process, and derive the corresponding reverse-time SDE and training objectives. Within this forward-reverse framework, we also establish the connection between denoising diffusion probabilistic models (DDPMs) and variance-preserving (VP) SDEs. Third, we review numerical methods for solving SDEs and discuss two approaches to guided generation: classifier guidance and classifier-free guidance.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-05-21T14:59:12Z</published>
+    <arxiv:comment>A detailed tutorial on Stochastic Differential Equations and Diffusion Models</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Jiayi Fu</name>
+    </author>
+    <author>
+      <name>Yuxia Wang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2403.04279v2</id>
+    <title>Controllable Generation with Text-to-Image Diffusion Models: A Survey</title>
+    <updated>2026-01-07T15:54:35Z</updated>
+    <link href="https://arxiv.org/abs/2403.04279v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2403.04279v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>In the rapidly advancing realm of visual generation, diffusion models have revolutionized the landscape, marking a significant shift in capabilities with their impressive text-guided generative functions. However, relying solely on text for conditioning these models does not fully cater to the varied and complex requirements of different applications and scenarios. Acknowledging this shortfall, a variety of studies aim to control pre-trained text-to-image (T2I) models to support novel conditions. In this survey, we undertake a thorough review of the literature on controllable generation with T2I diffusion models, covering both the theoretical foundations and practical advancements in this domain. Our review begins with a brief introduction to the basics of denoising diffusion probabilistic models (DDPMs) and widely used T2I diffusion models. We then reveal the controlling mechanisms of diffusion models, theoretically analyzing how novel conditions are introduced into the denoising process for conditional generation. Additionally, we offer a detailed overview of research in this area, organizing it into distinct categories from the condition perspective: generation with specific conditions, generation with multiple conditions, and universal controllable generation. For an exhaustive list of the controllable generation literature surveyed, please refer to our curated repository at https://github.com/PRIV-Creation/Awesome-Controllable-T2I-Diffusion-Models.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-03-07T07:24:18Z</published>
+    <arxiv:comment>TPAMI 2025; A collection of resources on controllable generation with text-to-image diffusion models: https://github.com/PRIV-Creation/Awesome-Controllable-T2I-Diffusion-Models</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Pu Cao</name>
+    </author>
+    <author>
+      <name>Feng Zhou</name>
+    </author>
+    <author>
+      <name>Qing Song</name>
+    </author>
+    <author>
+      <name>Lu Yang</name>
+    </author>
+    <arxiv:doi>10.1109/TPAMI.2025.3646548</arxiv:doi>
+    <link rel="related" href="https://doi.org/10.1109/TPAMI.2025.3646548" title="doi"/>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1109.2262v1</id>
+    <title>Diffusion in LanCoIn3n+2 phases studied by perturbed angular correlation</title>
+    <updated>2011-09-10T21:29:55Z</updated>
+    <link href="https://arxiv.org/abs/1109.2262v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1109.2262v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Jump frequencies of 111In/Cd tracer atoms were measured for a series of layered phases LanCoIn3n+2 using the technique of perturbed angular correlation of gamma rays (PAC). The frequencies were determined by analysis of nuclear quadrupole relaxation produced by fluctuating electric field gradients. Samples were synthesized having nominal values n= 1, 2, 3, 5 and \infty, with n=\infty corresponding to the L12 phase LaIn3. The phases form heuristically from LaIn3 by replacing every (n+1)th (100) mixed plane of La and In atoms with a plane of Co-atoms. For the n=1 phase, LaCoIn5, jump frequencies were too small to detect. Two signals were observed, one for indium atoms next to the Co-planes and the other for more distant indium atoms. No relaxation was observed for atoms next to the Co-planes, indicating that there is no diffusion across the Co-planes. With increasing n, jump rates for the other In-atoms increased toward values observed for LaIn3. Jump frequency activation enthalpies for n= 3 and 5 were observed to be the same as for n=\infty, suggesting the same diffusion mechanism. However, the jump-frequency prefactors were found to be smaller for small n, which is attributed to reductions in the connectivity of the diffusion sublattice. We conclude that diffusion in the layered phases is remarkably similar to diffusion in LaIn3 once the reduced connectivity is taken into account.</summary>
+    <category term="cond-mat.mtrl-sci" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2011-09-10T21:29:55Z</published>
+    <arxiv:comment>Accepted for publication in Defect and Diffusion Forum, DIMAT 2011 conference, 6 pages, 5 figures, 1 table</arxiv:comment>
+    <arxiv:primary_category term="cond-mat.mtrl-sci"/>
+    <arxiv:journal_ref>Defect and Diffusion Forum 323-325 (2012) 453-458</arxiv:journal_ref>
+    <author>
+      <name>Randal Newhouse</name>
+    </author>
+    <author>
+      <name>Gary S. Collins</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2506.06185v2</id>
+    <title>Antithetic Noise in Diffusion Models</title>
+    <updated>2026-01-30T03:01:53Z</updated>
+    <link href="https://arxiv.org/abs/2506.06185v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2506.06185v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>We systematically study antithetic initial noise in diffusion models, discovering that pairing each noise sample with its negation consistently produces strong negative correlation. This universal phenomenon holds across datasets, model architectures, conditional and unconditional sampling, and even other generative models such as VAEs and Normalizing Flows. To explain it, we combine experiments and theory and propose a \textit{symmetry conjecture} that the learned score function is approximately affine antisymmetric (odd symmetry up to a constant shift), supported by empirical evidence. This negative correlation leads to substantially more reliable uncertainty quantification with up to $90\%$ narrower confidence intervals. We demonstrate these gains on tasks including estimating pixel-wise statistics and evaluating diffusion inverse solvers. We also provide extensions with randomized quasi-Monte Carlo noise designs for uncertainty quantification, and explore additional applications of the antithetic noise design to improve image editing and generation diversity. Our framework is training-free, model-agnostic, and adds no runtime overhead. Code is available at https://github.com/jjia131/Antithetic-Noise-in-Diffusion-Models-page.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="math.NA" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="stat.CO" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2025-06-06T15:46:26Z</published>
+    <arxiv:comment>Code: https://github.com/jjia131/Antithetic-Noise-in-Diffusion-Models-page, Project Page: https://jjia131.github.io/Antithetic-Noise-in-Diffusion-Models-page/, Blog: https://jjia131.github.io/Antithetic-Noise-in-Diffusion-Models-page/static/blog/blog.html</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Jing Jia</name>
+    </author>
+    <author>
+      <name>Sifan Liu</name>
+    </author>
+    <author>
+      <name>Bowen Song</name>
+    </author>
+    <author>
+      <name>Wei Yuan</name>
+    </author>
+    <author>
+      <name>Liyue Shen</name>
+    </author>
+    <author>
+      <name>Guanyang Wang</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2312.02246v4</id>
+    <title>Conditional Variational Diffusion Models</title>
+    <updated>2024-04-26T14:40:55Z</updated>
+    <link href="https://arxiv.org/abs/2312.02246v4" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2312.02246v4" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Inverse problems aim to determine parameters from observations, a crucial task in engineering and science. Lately, generative models, especially diffusion models, have gained popularity in this area for their ability to produce realistic solutions and their good mathematical properties. Despite their success, an important drawback of diffusion models is their sensitivity to the choice of variance schedule, which controls the dynamics of the diffusion process. Fine-tuning this schedule for specific applications is crucial but time-costly and does not guarantee an optimal result. We propose a novel approach for learning the schedule as part of the training process. Our method supports probabilistic conditioning on data, provides high-quality solutions, and is flexible, proving able to adapt to different applications with minimum overhead. This approach is tested in two unrelated inverse problems: super-resolution microscopy and quantitative phase imaging, yielding comparable or superior results to previous methods and fine-tuned diffusion models. We conclude that fine-tuning the schedule by experimentation should be avoided because it can be learned during training in a stable way that yields better results.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-12-04T14:45:56Z</published>
+    <arxiv:comment>Denoising Diffusion Probabilistic Models, Inverse Problems, Generative Models, Super Resolution, Phase Quantification, Variational Methods</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <arxiv:journal_ref>In The Twelfth International Conference on Learning Representations. 2023</arxiv:journal_ref>
+    <author>
+      <name>Gabriel della Maggiora</name>
+    </author>
+    <author>
+      <name>Luis Alberto Croquevielle</name>
+    </author>
+    <author>
+      <name>Nikita Deshpande</name>
+    </author>
+    <author>
+      <name>Harry Horsley</name>
+    </author>
+    <author>
+      <name>Thomas Heinis</name>
+    </author>
+    <author>
+      <name>Artur Yakimovich</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2311.16052v1</id>
+    <title>Exploring Attribute Variations in Style-based GANs using Diffusion Models</title>
+    <updated>2023-11-27T18:14:03Z</updated>
+    <link href="https://arxiv.org/abs/2311.16052v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2311.16052v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Existing attribute editing methods treat semantic attributes as binary, resulting in a single edit per attribute. However, attributes such as eyeglasses, smiles, or hairstyles exhibit a vast range of diversity. In this work, we formulate the task of \textit{diverse attribute editing} by modeling the multidimensional nature of attribute edits. This enables users to generate multiple plausible edits per attribute. We capitalize on disentangled latent spaces of pretrained GANs and train a Denoising Diffusion Probabilistic Model (DDPM) to learn the latent distribution for diverse edits. Specifically, we train DDPM over a dataset of edit latent directions obtained by embedding image pairs with a single attribute change. This leads to latent subspaces that enable diverse attribute editing. Applying diffusion in the highly compressed latent space allows us to model rich distributions of edits within limited computational resources. Through extensive qualitative and quantitative experiments conducted across a range of datasets, we demonstrate the effectiveness of our approach for diverse attribute editing. We also showcase the results of our method applied for 3D editing of various face attributes.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-11-27T18:14:03Z</published>
+    <arxiv:comment>Neurips Workshop on Diffusion Models 2023</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Rishubh Parihar</name>
+    </author>
+    <author>
+      <name>Prasanna Balaji</name>
+    </author>
+    <author>
+      <name>Raghav Magazine</name>
+    </author>
+    <author>
+      <name>Sarthak Vora</name>
+    </author>
+    <author>
+      <name>Tejan Karmali</name>
+    </author>
+    <author>
+      <name>Varun Jampani</name>
+    </author>
+    <author>
+      <name>R. Venkatesh Babu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2602.07546v1</id>
+    <title>Improving Variable-Length Generation in Diffusion Language Models via Length Regularization</title>
+    <updated>2026-02-07T13:48:19Z</updated>
+    <link href="https://arxiv.org/abs/2602.07546v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2602.07546v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Diffusion Large Language Models (DLLMs) are inherently ill-suited for variable-length generation, as their inference is defined on a fixed-length canvas and implicitly assumes a known target length. When the length is unknown, as in realistic completion and infilling, naively comparing confidence across mask lengths becomes systematically biased, leading to under-generation or redundant continuations. In this paper, we show that this failure arises from an intrinsic lengthinduced bias in generation confidence estimates, leaving existing DLLMs without a robust way to determine generation length and making variablelength inference unreliable. To address this issue, we propose LR-DLLM, a length-regularized inference framework for DLLMs that treats generation length as an explicit variable and achieves reliable length determination at inference time. It decouples semantic compatibility from lengthinduced uncertainty through an explicit length regularization that corrects biased confidence estimates. Based on this, LR-DLLM enables dynamic expansion or contraction of the generation span without modifying the underlying DLLM or its training procedure. Experiments show that LRDLLM achieves 51.3% Pass@1 on HumanEvalInfilling under fully unknown lengths (+13.4% vs. DreamOn) and 51.5% average Pass@1 on four-language McEval (+14.3% vs. DreamOn).</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-02-07T13:48:19Z</published>
+    <arxiv:comment>diffusion language models</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Zicong Cheng</name>
+    </author>
+    <author>
+      <name>Ruixuan Jia</name>
+    </author>
+    <author>
+      <name>Jia Li</name>
+    </author>
+    <author>
+      <name>Guo-Wei Yang</name>
+    </author>
+    <author>
+      <name>Meng-Hao Guo</name>
+    </author>
+    <author>
+      <name>Shi-Min Hu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2402.02316v4</id>
+    <title>Your Diffusion Model is Secretly a Certifiably Robust Classifier</title>
+    <updated>2025-02-22T13:23:28Z</updated>
+    <link href="https://arxiv.org/abs/2402.02316v4" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2402.02316v4" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Generative learning, recognized for its effective modeling of data distributions, offers inherent advantages in handling out-of-distribution instances, especially for enhancing robustness to adversarial attacks. Among these, diffusion classifiers, utilizing powerful diffusion models, have demonstrated superior empirical robustness. However, a comprehensive theoretical understanding of their robustness is still lacking, raising concerns about their vulnerability to stronger future attacks. In this study, we prove that diffusion classifiers possess $O(1)$ Lipschitzness, and establish their certified robustness, demonstrating their inherent resilience. To achieve non-constant Lipschitzness, thereby obtaining much tighter certified robustness, we generalize diffusion classifiers to classify Gaussian-corrupted data. This involves deriving the evidence lower bounds (ELBOs) for these distributions, approximating the likelihood using the ELBO, and calculating classification probabilities via Bayes' theorem. Experimental results show the superior certified robustness of these Noised Diffusion Classifiers (NDCs). Notably, we achieve over 80% and 70% certified robustness on CIFAR-10 under adversarial perturbations with \(\ell_2\) norms less than 0.25 and 0.5, respectively, using a single off-the-shelf diffusion model without any additional data.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-02-04T02:09:18Z</published>
+    <arxiv:comment>Accepted by NeurIPS 2024. Also named as "Diffusion Models are Certifiably Robust Classifiers"</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Huanran Chen</name>
+    </author>
+    <author>
+      <name>Yinpeng Dong</name>
+    </author>
+    <author>
+      <name>Shitong Shao</name>
+    </author>
+    <author>
+      <name>Zhongkai Hao</name>
+    </author>
+    <author>
+      <name>Xiao Yang</name>
+    </author>
+    <author>
+      <name>Hang Su</name>
+    </author>
+    <author>
+      <name>Jun Zhu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2604.24877v1</id>
+    <title>Learning Illumination Control in Diffusion Models</title>
+    <updated>2026-04-27T18:03:42Z</updated>
+    <link href="https://arxiv.org/abs/2604.24877v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2604.24877v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Controlling illumination in images is essential for photography and visual content creation. While closed-source models have demonstrated impressive illumination control, open-source alternatives either require heavy control inputs like depth maps or do not release their data and code. We present a fully open-source and reproducible pipeline for learning illumination control in diffusion models. Our approach builds a data engine that transforms well-lit images into supervised training triplets consisting of a poorly-illuminated input image, a natural language lighting instruction, and a well-illuminated output image. We finetune a diffusion model on this data and demonstrate significant improvements over baseline SD 1.5, SDXL, and FLUX.1-dev models in perceptual similarity, structural similarity, and identity preservation. Our work provides a reproducible solution built entirely with open-source tools and publicly available data. We release all our code, data, and model weights publicly.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="eess.IV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-04-27T18:03:42Z</published>
+    <arxiv:comment>Accepted to ICLR 2026 ReALM-GEN Workshop on Diffusion Models. Project Website: https://nishitanand.github.io/relighting-diffusion-website</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Nishit Anand</name>
+    </author>
+    <author>
+      <name>Manan Suri</name>
+    </author>
+    <author>
+      <name>Christopher Metzler</name>
+    </author>
+    <author>
+      <name>Dinesh Manocha</name>
+    </author>
+    <author>
+      <name>Ramani Duraiswami</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2302.14368v5</id>
+    <title>Enhanced Controllability of Diffusion Models via Feature Disentanglement and Realism-Enhanced Sampling Methods</title>
+    <updated>2025-06-30T19:44:40Z</updated>
+    <link href="https://arxiv.org/abs/2302.14368v5" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2302.14368v5" rel="related" type="application/pdf" title="pdf"/>
+    <summary>As Diffusion Models have shown promising performance, a lot of efforts have been made to improve the controllability of Diffusion Models. However, how to train Diffusion Models to have the disentangled latent spaces and how to naturally incorporate the disentangled conditions during the sampling process have been underexplored. In this paper, we present a training framework for feature disentanglement of Diffusion Models (FDiff). We further propose two sampling methods that can boost the realism of our Diffusion Models and also enhance the controllability. Concisely, we train Diffusion Models conditioned on two latent features, a spatial content mask, and a flattened style embedding. We rely on the inductive bias of the denoising process of Diffusion Models to encode pose/layout information in the content feature and semantic/style information in the style feature. Regarding the sampling methods, we first generalize Composable Diffusion Models (GCDM) by breaking the conditional independence assumption to allow for some dependence between conditional inputs, which is shown to be effective in realistic generation in our experiments. Second, we propose timestep-dependent weight scheduling for content and style features to further improve the performance. We also observe better controllability of our proposed methods compared to existing methods in image manipulation and image translation.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.GR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-02-28T07:43:00Z</published>
+    <arxiv:comment>ECCV 2024; Code is available at https://github.com/WonwoongCho/Towards-Enhanced-Controllability-of-Diffusion-Models</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Wonwoong Cho</name>
+    </author>
+    <author>
+      <name>Hareesh Ravi</name>
+    </author>
+    <author>
+      <name>Midhun Harikumar</name>
+    </author>
+    <author>
+      <name>Vinh Khuc</name>
+    </author>
+    <author>
+      <name>Krishna Kumar Singh</name>
+    </author>
+    <author>
+      <name>Jingwan Lu</name>
+    </author>
+    <author>
+      <name>David I. Inouye</name>
+    </author>
+    <author>
+      <name>Ajinkya Kale</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/1109.2261v1</id>
+    <title>Diffusion in binary and pseudo-binary L12 indides, stannides, gallides and aluminides of rare-earth elements as studied using perturbed angular correlation of 111In/Cd</title>
+    <updated>2011-09-10T21:24:15Z</updated>
+    <link href="https://arxiv.org/abs/1109.2261v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/1109.2261v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Diffusional jumps can produce fluctuating electric field gradients at nuclei of jumping atoms. Using perturbed angular correlation of gamma rays (PAC), jumps of probe atoms cause nuclear quadrupole relaxation that can be fitted to obtain the mean jump frequency. An overview is given of the application of this approach to highly ordered intermetallic compounds having the L12 (Cu3Au) crystal structure. New results are then presented for jump frequencies of 111In/Cd probe atoms in pseudo-binary L12 compounds of the forms In3(La1-xPrx) and (In1-xSnx)3La. For the mixed rare-earth system, jump frequencies are found to scale with composition between jump frequencies of the end-member phases In3La and In3Pr. However, for the mixed sp-element system, a large decrease in jump frequency is observed as Sn atoms substitute for In-atoms. This difference in behavior appears to depend on whether atomic disorder is on the diffusion sublattice (In-Sn substitution), as opposed to a neighboring sublattice (La-Pr substitution), whether or not there is a difference in diffusion mechanism between end-member phases, and/or whether or not there is a valence difference between the mixing atoms. All three conditions apply for only (In1-xSnx)3La.</summary>
+    <category term="cond-mat.mtrl-sci" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2011-09-10T21:24:15Z</published>
+    <arxiv:comment>Accepted for publication in Defect and Diffusion Forum, DIMAT 2011 conference, 6 pages, 4 figures</arxiv:comment>
+    <arxiv:primary_category term="cond-mat.mtrl-sci"/>
+    <arxiv:journal_ref>Defect and Diffusion Forum 323-325 (2012) 447-452</arxiv:journal_ref>
+    <author>
+      <name>Randal Newhouse</name>
+    </author>
+    <author>
+      <name>Justine Minish</name>
+    </author>
+    <author>
+      <name>Gary S. Collins</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2409.07253v4</id>
+    <title>Alignment of Diffusion Models: Fundamentals, Challenges, and Future</title>
+    <updated>2026-02-05T05:52:23Z</updated>
+    <link href="https://arxiv.org/abs/2409.07253v4" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2409.07253v4" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Diffusion models have emerged as the leading paradigm in generative modeling, excelling in various applications. Despite their success, these models often misalign with human intentions and generate results with undesired properties or even harmful content. Inspired by the success and popularity of alignment in tuning large language models, recent studies have investigated aligning diffusion models with human expectations and preferences. This work mainly reviews alignment of diffusion models, covering advancements in fundamentals of alignment, alignment techniques of diffusion models, preference benchmarks, and evaluation for diffusion models. Moreover, we discuss key perspectives on current challenges and promising future directions on solving the remaining challenges in alignment of diffusion models. To the best of our knowledge, our work is the first comprehensive review paper for researchers and engineers to comprehend, practice, and research alignment of diffusion models.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-09-11T13:21:32Z</published>
+    <arxiv:comment>Accepted at ACM Computing Surveys. 35 pages, 5 figures, 4 tables. Paper List: github.com/xie-lab-ml/awesome-alignment-of-diffusion-models</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Buhua Liu</name>
+    </author>
+    <author>
+      <name>Shitong Shao</name>
+    </author>
+    <author>
+      <name>Bao Li</name>
+    </author>
+    <author>
+      <name>Lichen Bai</name>
+    </author>
+    <author>
+      <name>Zhiqiang Xu</name>
+    </author>
+    <author>
+      <name>Haoyi Xiong</name>
+    </author>
+    <author>
+      <name>James Kwok</name>
+    </author>
+    <author>
+      <name>Sumi Helal</name>
+    </author>
+    <author>
+      <name>Zeke Xie</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2402.07211v2</id>
+    <title>Towards Fast Stochastic Sampling in Diffusion Generative Models</title>
+    <updated>2024-02-13T07:14:24Z</updated>
+    <link href="https://arxiv.org/abs/2402.07211v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2402.07211v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Diffusion models suffer from slow sample generation at inference time. Despite recent efforts, improving the sampling efficiency of stochastic samplers for diffusion models remains a promising direction. We propose Splitting Integrators for fast stochastic sampling in pre-trained diffusion models in augmented spaces. Commonly used in molecular dynamics, splitting-based integrators attempt to improve sampling efficiency by cleverly alternating between numerical updates involving the data, auxiliary, or noise variables. However, we show that a naive application of splitting integrators is sub-optimal for fast sampling. Consequently, we propose several principled modifications to naive splitting samplers for improving sampling efficiency and denote the resulting samplers as Reduced Splitting Integrators. In the context of Phase Space Langevin Diffusion (PSLD) [Pandey \&amp; Mandt, 2023] on CIFAR-10, our stochastic sampler achieves an FID score of 2.36 in only 100 network function evaluations (NFE) as compared to 2.63 for the best baselines.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="stat.ML" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2024-02-11T14:04:13Z</published>
+    <arxiv:comment>Accepted in the NeurIPS'23 Workshop on Diffusion Models. Full version of this work can be found at arXiv:2310.07894</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Kushagra Pandey</name>
+    </author>
+    <author>
+      <name>Maja Rudolph</name>
+    </author>
+    <author>
+      <name>Stephan Mandt</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2305.16223v2</id>
+    <title>Prompt-Free Diffusion: Taking "Text" out of Text-to-Image Diffusion Models</title>
+    <updated>2023-06-01T02:27:42Z</updated>
+    <link href="https://arxiv.org/abs/2305.16223v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2305.16223v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Text-to-image (T2I) research has grown explosively in the past year, owing to the large-scale pre-trained diffusion models and many emerging personalization and editing approaches. Yet, one pain point persists: the text prompt engineering, and searching high-quality text prompts for customized results is more art than science. Moreover, as commonly argued: "an image is worth a thousand words" - the attempt to describe a desired image with texts often ends up being ambiguous and cannot comprehensively cover delicate visual details, hence necessitating more additional controls from the visual domain. In this paper, we take a bold step forward: taking "Text" out of a pre-trained T2I diffusion model, to reduce the burdensome prompt engineering efforts for users. Our proposed framework, Prompt-Free Diffusion, relies on only visual inputs to generate new images: it takes a reference image as "context", an optional image structural conditioning, and an initial noise, with absolutely no text prompt. The core architecture behind the scene is Semantic Context Encoder (SeeCoder), substituting the commonly used CLIP-based or LLM-based text encoder. The reusability of SeeCoder also makes it a convenient drop-in component: one can also pre-train a SeeCoder in one T2I model and reuse it for another. Through extensive experiments, Prompt-Free Diffusion is experimentally found to (i) outperform prior exemplar-based image synthesis approaches; (ii) perform on par with state-of-the-art T2I models using prompts following the best practice; and (iii) be naturally extensible to other downstream applications such as anime figure generation and virtual try-on, with promising quality. Our code and models are open-sourced at https://github.com/SHI-Labs/Prompt-Free-Diffusion.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-05-25T16:30:07Z</published>
+    <arxiv:comment>Code, models and demos can be found through: https://github.com/SHI-Labs/Prompt-Free-Diffusion</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Xingqian Xu</name>
+    </author>
+    <author>
+      <name>Jiayi Guo</name>
+    </author>
+    <author>
+      <name>Zhangyang Wang</name>
+    </author>
+    <author>
+      <name>Gao Huang</name>
+    </author>
+    <author>
+      <name>Irfan Essa</name>
+    </author>
+    <author>
+      <name>Humphrey Shi</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2610.17831v1</id>
+    <title>Diff Diffusion: Predicting Edit Paths with Diffusion Models for Efficient Code Editing</title>
+    <updated>2026-10-13T06:49:52Z</updated>
+    <link href="https://arxiv.org/abs/2610.17831v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2610.17831v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Diffusion large language models (dLLMs) are appealing for code generation because they can update many tokens in parallel, yet many are optimized for sequence synthesis rather than edit prediction. This setting is poorly matched to modern AI-assisted IDEs, where edit prediction must infer the next code change from recent edits, the current file, and cursor-local context. Such changes are usually sparse and preserve most source tokens, so regenerating a full code segment wastes computation. We propose Diff Diffusion, a diffusion-inspired LLM framework for code editing that predicts edit paths from an original snippet to its revised form. Diff Diffusion represents denoising as structured edit operations, and combines this formulation with multi-stage training and efficient parallel decoding. By focusing computation on changed regions, Diff Diffusion supports accurate low-latency edits and multi-position parallel modification. Across public edit-completion benchmarks, edit-prediction evaluations, and online validation, Diff Diffusion matches or leads autoregressive baselines while delivering 2.78 times faster inference on public edit-completion benchmarks and a 39.0% P50 model-latency reduction in production. This work provides a new modeling perspective for AI applications that require high accuracy and low latency.</summary>
+    <category term="cs.SE" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-10-13T06:49:52Z</published>
+    <arxiv:comment>15 pages, 3 figures, 6 tables. Accepted at the NeurIPS 2026 Workshop on Diffusion Language Models: Foundations, Efficiency, and Reasoning</arxiv:comment>
+    <arxiv:primary_category term="cs.SE"/>
+    <author>
+      <name>Xiaolong Xu</name>
+    </author>
+    <author>
+      <name>Hao Jiang</name>
+    </author>
+    <author>
+      <name>Bo Jiang</name>
+    </author>
+    <author>
+      <name>Zhiwen Deng</name>
+    </author>
+    <author>
+      <name>Ningyuan Sun</name>
+    </author>
+    <author>
+      <name>Bingzhou Chen</name>
+    </author>
+    <author>
+      <name>Jin Chen</name>
+    </author>
+    <author>
+      <name>Chenxing Wei</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2303.02490v2</id>
+    <title>Diffusion Models Generate Images Like Painters: an Analytical Theory of Outline First, Details Later</title>
+    <updated>2024-03-26T03:41:26Z</updated>
+    <link href="https://arxiv.org/abs/2303.02490v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2303.02490v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>How do diffusion generative models convert pure noise into meaningful images? In a variety of pretrained diffusion models (including conditional latent space models like Stable Diffusion), we observe that the reverse diffusion process that underlies image generation has the following properties: (i) individual trajectories tend to be low-dimensional and resemble 2D `rotations'; (ii) high-variance scene features like layout tend to emerge earlier, while low-variance details tend to emerge later; and (iii) early perturbations tend to have a greater impact on image content than later perturbations. To understand these phenomena, we derive and study a closed-form solution to the probability flow ODE for a Gaussian distribution, which shows that the reverse diffusion state rotates towards a gradually-specified target on the image manifold. It also shows that generation involves first committing to an outline, and then to finer and finer details. We find that this solution accurately describes the initial phase of image generation for pretrained models, and can in principle be used to make image generation more efficient by skipping reverse diffusion steps. Finally, we use our solution to characterize the image manifold in Stable Diffusion. Our viewpoint reveals an unexpected similarity between generation by GANs and diffusion and provides a conceptual link between diffusion and image retrieval.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.GR" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.NE" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-03-04T20:08:57Z</published>
+    <arxiv:comment>44 pages, 28 figures. A briefer version was presented at NeurIPS23 Workshop on Diffusion Models [arXiv:2311.10892]</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Binxu Wang</name>
+    </author>
+    <author>
+      <name>John J. Vastola</name>
+    </author>
+  </entry>
+</feed>
