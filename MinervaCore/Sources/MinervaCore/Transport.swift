@@ -45,12 +45,15 @@ public enum CatalogLimitError: Error {
     case tooLarge
 }
 
-/// User-facing search failure (Java `CatalogRepository.Notice`).
+/// User-facing search failure (Java `CatalogRepository.Notice`). `message` keeps the Android wording;
+/// `mirrorFailures` says, in mirror order, why each LibGen mirror was skipped before the fallback failed.
 public struct SearchError: Error, Equatable {
     public let message: String
+    public let mirrorFailures: [MirrorFailure]
 
-    public init(message: String) {
+    public init(message: String, mirrorFailures: [MirrorFailure] = []) {
         self.message = message
+        self.mirrorFailures = mirrorFailures
     }
 }
 

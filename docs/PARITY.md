@@ -1,7 +1,7 @@
 # Parity with the Android release
 
 Reference: [`VeigaPunk/minerva-app`](https://github.com/VeigaPunk/minerva-app) release **v1.2** (`minerva.apk`,
-`applicationId com.minervaapk`, versionCode 3). The iOS port is a prototype (`0.1.0`, bundle id `com.minervaapk`).
+`applicationId com.minervaapk`, versionCode 3). The iOS port is a prototype (`0.1.1`, bundle id `com.minervaapk`).
 
 Status key: **ported** = same behaviour, re-implemented natively · **adapted** = same intent, iOS mechanism differs ·
 **deferred** = not in this prototype, with the reason.
@@ -14,15 +14,15 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 | 2 | Books / Papers switch; switching re-runs the current query, or resets to welcome when there is none | ported | `SearchModel.selectCategory` |
 | 3 | Clearing the field cancels the in-flight search and returns to the welcome state | ported | `SearchModel.queryChanged` |
 | 4 | Query validation: empty → "Enter a search term.", > 512 characters → message, empty submit → inline helper error | ported | `CatalogRepository.queryText`, helper line |
-| 5 | Books: LibGen search on `libgen.li` → `libgen.bz` → `libgen.vg`; a mirror that fails or has no EPUB/PDF rows falls through | ported | `CatalogRepository.books`, same URLs (`/index.php?req=…&res=25`) |
+| 5 | Books: LibGen search on `libgen.li` → `libgen.bz` → `libgen.vg`; a mirror that fails or has no EPUB/PDF rows falls through | adapted | `CatalogRepository.books`, same URLs (`/index.php?req=…&res=25`), order and Gutenberg fallback. Each mirror's failure (timeout, HTTP status, unreachable, unreadable) is kept and listed under a failed search; when every mirror failed and Gutenberg has no match, the search reports that instead of "Nothing found" |
 | 6 | LibGen result parsing: EPUB rows before PDF rows, de-duplicated by md5, at most 20, longest edition title, `LibGen · year` | ported | `LibgenHtml` on SwiftSoup (jsoup port), same selectors |
 | 7 | Books fallback: Project Gutenberg through Gutendex (public-domain EPUB only, Gutenberg hosts only) | ported | `CatalogJson.books` |
 | 8 | Papers with a DOI (`10.x/…`, `doi:`, `https://doi.org/…`): Sci-Hub PDF probe on `sci.bban.top`, Crossref for title/authors/year, bare Sci-Hub entry when Crossref has nothing | ported | `CatalogRepository.papers`, `hasPdf` |
 | 9 | DOI fallback: arXiv (by id for `10.48550/arXiv.*`, else `doi:` query) → Semantic Scholar open-access PDF (GOLD/GREEN/HYBRID/BRONZE) → "No open-access PDF was found for this DOI." | ported | `ArxivFeed`, `CatalogJson.semanticScholar` |
 | 10 | Keyword papers: Crossref bibliographic search (8 rows) → Sci-Hub probe per candidate → arXiv `all:` search (20) when nothing is on Sci-Hub; unreachable Crossref still searches arXiv | ported | same order and limits |
 | 11 | arXiv id / `arXiv:` / `arxiv.org/abs/` detection | ported | `CatalogUrls.papers` |
-| 12 | Network hygiene: HTTPS only, redirects followed by hand against per-source host allow-lists (max 4, probes 3), 2 MiB response cap, per-source timeouts, 429/HTTP-status/too-large/unreadable/unreachable/timeout messages | ported | `HTTPTransport` never follows redirects; `URLSessionTransport` refuses them in its task delegate. Java's separate connect timeout has no URLSession equivalent: the read timeout is used as the request idle timeout |
-| 13 | Request identity: browser User-Agent for LibGen/Sci-Hub, app User-Agent for the open APIs | adapted | Browser and LibGen-resolver agents are byte-identical to the APK (that is what the mirrors were proven against); the app agent is `MinervaIPA/0.1.0 (+https://github.com/VeigaPunk/minerva-app)` |
+| 12 | Network hygiene: HTTPS only, redirects followed by hand against per-source host allow-lists (max 4, probes 3), 2 MiB response cap, per-source timeouts, 429/HTTP-status/too-large/unreadable/unreachable/timeout messages | ported | `HTTPTransport` never follows redirects; `URLSessionTransport` refuses them in its task delegate. Java's separate connect timeout has no URLSession equivalent: the read timeout is used as the request idle timeout, and a 90 s total cap per request bounds a server that trickles bytes |
+| 13 | Request identity: browser User-Agent for LibGen/Sci-Hub, app User-Agent for the open APIs | adapted | Browser and LibGen-resolver agents are byte-identical to the APK (that is what the mirrors were proven against); the app agent is `MinervaIPA/0.1.1 (+https://github.com/VeigaPunk/minerva-app)` |
 | 14 | A new search or a cancel supersedes the running one; a stale result is never shown | adapted | Swift `Task` cancellation plus a generation counter replace the single-thread executor and `Future.cancel` |
 | 15 | Arabic/RTL-safe display text: whitespace collapsed, control and bidi-override characters stripped | ported | `DisplayText.clean` |
 
@@ -35,7 +35,7 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 | 18 | Download progress and completion shown by the system notification | adapted | Progress (percent bar, or byte count when the server sends no length) is shown in the result card; a finished card shows **Share**, which opens the system share sheet (Open in…, Save to Files, Books, AirDrop) |
 | 19 | Safe file names from titles (NFKC, no path or reserved characters, ≤ 200 UTF-8 bytes, `.epub`/`.pdf`) | ported | `DownloadNames`; name collisions get ` (1)`, ` (2)` … (Download Manager did this itself) |
 | 20 | Only `https` EPUB/PDF URLs are handed to the downloader | ported | `CatalogUrls.isDownloadUrl` |
-| 21 | Toasts: "Preparing download…", "Download started · Downloads", failure text mentioning Download Manager | adapted | In-app toast overlay; wording changed to "Download started · Files › Minerva" and to connection/storage advice. A second message covers a transfer that fails after it started (Android left that to the notification) |
+| 21 | Toasts: "Preparing download…", "Download started · Downloads", failure text mentioning Download Manager | adapted | In-app toast overlay; wording changed to "Download started · Files › Minerva". A failure names its reason: what each LibGen mirror answered when the file could not be resolved, an HTTP status, a web page instead of the file, a timeout, a dropped connection, or storage. A second message covers a transfer that fails after it started (Android left that to the notification) |
 | 22 | Download Manager saves whatever the server returns | adapted | A non-2xx answer or an HTML page (captcha, ads) is reported as a failed download instead of being saved as a broken `.pdf` |
 | 23 | System "download complete" notification that opens the file | deferred | Would need a notification-permission prompt; the Android app asks for no runtime permission. The card's Share action and the Files app cover the flow |
 
@@ -46,7 +46,7 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 | 24 | OLED-black canvas, always dark, grey hairlines, off-white type (palette from `colors.xml`) | ported | `Palette`, `UIUserInterfaceStyle = Dark`, black launch screen |
 | 25 | JetBrains Mono NL Nerd Font Regular/Medium for all text | ported | Same two TTF files bundled (`UIAppFonts`); sizes from `dimens.xml` (sp → pt, scaling with Dynamic Type) |
 | 26 | Screen structure: brand + tagline, segmented track, search field, source helper line, "How it works", results or state panel | ported | `ContentView` |
-| 27 | States: welcome with the Wisdom Owl medallion, loading (spinner revealed after 180 ms, 160 ms fades), empty, error with **Try again** | adapted | `StatePanel`; Android's message stays verbatim, with network/mirror advice beneath |
+| 27 | States: welcome with the Wisdom Owl medallion, loading (spinner revealed after 180 ms, 160 ms fades), empty, error with **Try again** | adapted | `StatePanel`; Android's message stays verbatim, with the LibGen mirror failures and network advice beneath |
 | 28 | Result cards: title (3 lines), authors (2 lines), `source · year · EXT`, tonal Download pill; results header with match count; fading list edge | ported | `ResultsList`, `ResultCard`; empty creators are hidden, and a creator that repeats the title is not shown again |
 | 29 | Portrait / landscape / short-window layouts (tighter spacing, inline "How it works", owl and tagline hidden under 480 dp height), 600 dp max content width | adapted | `Metrics`, measured from the window size; the tagline stays in landscape with tight spacing and stacks "How it works" at accessibility text sizes |
 | 30 | Edge-to-edge drawing with system-bar, cutout and keyboard insets | adapted | SwiftUI safe areas and keyboard avoidance; the list scrolls and dismisses the keyboard interactively |

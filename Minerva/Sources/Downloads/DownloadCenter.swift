@@ -2,26 +2,6 @@ import Foundation
 import MinervaCore
 import UIKit
 
-struct DownloadProgress: Equatable, Sendable {
-    var written: Int64
-    /// -1 when the server sent no length.
-    var expected: Int64
-
-    /// Whole-file fraction; nil while bytes arrive for a file of unknown length.
-    var fraction: Double? {
-        if expected > 0 { return min(1, Double(written) / Double(expected)) }
-        return written == 0 ? 0 : nil
-    }
-}
-
-enum DownloadState: Equatable {
-    case idle
-    case preparing
-    case downloading(DownloadProgress)
-    case finished(URL)
-    case failed
-}
-
 /// iOS stand-in for Android's DownloadManager: a background URLSession that keeps transferring while the app is
 /// suspended, files each finished download into Documents (visible in Files › On My iPhone › Minerva) and keeps
 /// per-work button state for the result cards.
@@ -35,7 +15,8 @@ final class DownloadCenter: ObservableObject {
         let message: String
     }
 
-    @Published private(set) var states: [String: DownloadState] = [:]
+    /// Card state, held once. Mutated only through `apply`, which publishes only real changes.
+    private var ledger = DownloadLedger()
     @Published private(set) var toast: Toast?
 
     private let resolver: LibgenResolver
@@ -49,7 +30,7 @@ final class DownloadCenter: ObservableObject {
     #endif
 
     private init() {
-        resolver = LibgenResolver(transport: AppEnvironment.makeTransport())
+        resolver = LibgenResolver(transport: AppEnvironment.transport)
         #if DEBUG
         fixtures = AppEnvironment.usesFixtures ? FixtureDownloader() : nil
         if fixtures != nil { return }
@@ -61,7 +42,7 @@ final class DownloadCenter: ObservableObject {
     // MARK: - Card state
 
     func state(for workID: String) -> DownloadState {
-        let state = states[workID] ?? .idle
+        let state = ledger.state(workID)
         // A file the user deleted in Files can be fetched again.
         if case .finished(let url) = state, !FileManager.default.fileExists(atPath: url.path) {
             return .idle
@@ -70,36 +51,41 @@ final class DownloadCenter: ObservableObject {
     }
 
     func download(_ work: Work) {
-        switch states[work.id] {
-        case .preparing?, .downloading?:
-            return
-        default:
-            break
+        var ticket: DownloadLedger.Ticket?
+        apply { ledger in
+            ticket = ledger.request(work.id)
+            return ticket != nil
         }
-        states[work.id] = .preparing
+        guard let ticket else { return }
         showToast(Strings.downloadPreparing, long: false)
         #if DEBUG
         if let fixtures {
-            fixtures.run(work, center: self)
+            fixtures.run(work, ticket, center: self)
             return
         }
         #endif
-        Task {
+        Task { [resolver] in
             do {
-                // LibGen get.php links resolve to their keyed file URL first; other links come back unchanged.
+                // LibGen get.php links resolve to their keyed file URL first (off the main actor); other links
+                // come back unchanged.
                 let url = try await resolver.resolve(work.downloadUrl)
-                try enqueue(work, url)
-                began(work.id)
+                try Task.checkCancellation()
+                try enqueue(work, url, ticket)
+                began(ticket)
+            } catch is CancellationError {
+                withdrawn(ticket)
+            } catch let failure as DownloadFailure {
+                failed(ticket, failure)
             } catch {
-                failed(work.id, message: Strings.downloadUnsupported)
+                failed(ticket, .other)
             }
         }
     }
 
-    private func enqueue(_ work: Work, _ raw: String) throws {
-        let filename = try DownloadNames.filename(work.title, work.fileExtension)
-        guard CatalogUrls.isDownloadUrl(raw, work.fileExtension), let url = URL(string: raw) else {
-            throw DownloadError.invalidURL
+    private func enqueue(_ work: Work, _ raw: String, _ ticket: DownloadLedger.Ticket) throws {
+        guard let filename = try? DownloadNames.filename(work.title, work.fileExtension),
+              CatalogUrls.isDownloadUrl(raw, work.fileExtension), let url = URL(string: raw) else {
+            throw DownloadFailure.invalidLink
         }
         var request = URLRequest(url: url)
         if !CatalogUrls.isLibgenDownload(work.downloadUrl) {
@@ -108,33 +94,43 @@ final class DownloadCenter: ObservableObject {
         }
         let task = session.downloadTask(with: request)
         // The mapping travels with the task, so a relaunch after background completion still files it correctly.
-        task.taskDescription = DownloadTag(workID: work.id, filename: filename).encoded
+        task.taskDescription = DownloadTag(ticket: ticket, filename: filename).encoded
         task.resume()
     }
 
-    // MARK: - Transitions (session delegate and fixture downloader)
+    // MARK: - Transitions (session delegate and fixture downloader); each one is dropped unless its ticket is current
 
-    func began(_ workID: String) {
-        states[workID] = .downloading(DownloadProgress(written: 0, expected: -1))
-        showToast(Strings.downloadStarted, long: false)
-    }
-
-    func progressed(_ workID: String, _ progress: DownloadProgress) {
-        switch states[workID] {
-        case .preparing?, .downloading?, nil:
-            states[workID] = .downloading(progress)
-        default:
-            break // a late progress event never overrides a finished or failed download
+    func began(_ ticket: DownloadLedger.Ticket) {
+        if apply({ $0.began(ticket) }) {
+            showToast(Strings.downloadStarted, long: false)
         }
     }
 
-    func finished(_ workID: String, _ file: URL) {
-        states[workID] = .finished(file)
+    func progressed(_ ticket: DownloadLedger.Ticket, _ progress: DownloadProgress) {
+        apply { $0.progressed(ticket, progress) }
     }
 
-    func failed(_ workID: String, message: String) {
-        states[workID] = .failed
-        showToast(message, long: true)
+    func finished(_ ticket: DownloadLedger.Ticket, _ file: URL) {
+        apply { $0.finished(ticket, file) }
+    }
+
+    func failed(_ ticket: DownloadLedger.Ticket, _ failure: DownloadFailure) {
+        if apply({ $0.failed(ticket) }) {
+            showToast(failure.message, long: true)
+        }
+    }
+
+    /// A cancelled preparation is not a failure: the card returns to Download without a toast.
+    func withdrawn(_ ticket: DownloadLedger.Ticket) {
+        apply { $0.withdrawn(ticket) }
+    }
+
+    @discardableResult
+    private func apply(_ change: (inout DownloadLedger) -> Bool) -> Bool {
+        guard change(&ledger) else { return false }
+        // Published after the change, still within this main-actor turn, before SwiftUI's next render pass.
+        objectWillChange.send()
+        return true
     }
 
     // MARK: - Toast
@@ -189,32 +185,32 @@ final class DownloadCenter: ObservableObject {
     /// Recreating the session reattaches tasks that kept running while the app was gone.
     private func reconnect() {
         session.getAllTasks { [self] tasks in
-            let running: [(String, DownloadProgress)] = tasks.compactMap { task in
+            let running: [(DownloadLedger.Ticket, DownloadProgress)] = tasks.compactMap { task in
                 guard task.state == .running || task.state == .suspended,
                       let tag = DownloadTag(task.taskDescription) else { return nil }
-                return (tag.workID, DownloadProgress(written: task.countOfBytesReceived,
+                return (tag.ticket, DownloadProgress(written: task.countOfBytesReceived,
                                                      expected: task.countOfBytesExpectedToReceive))
             }
+            guard !running.isEmpty else { return }
             Task { @MainActor in
-                for (workID, progress) in running {
-                    self.progressed(workID, progress)
+                for (ticket, progress) in running {
+                    self.progressed(ticket, progress)
                 }
             }
         }
     }
 }
 
-enum DownloadError: Error {
-    case invalidURL
-}
-
-/// Work id and final filename, stored in `URLSessionTask.taskDescription` as JSON.
+/// Request ticket and final filename, stored in `URLSessionTask.taskDescription` as JSON.
 struct DownloadTag: Codable, Sendable {
     let workID: String
+    /// Absent in tags written by 0.1.0; such a transfer is adopted only while its work has no newer request.
+    let serial: UInt64?
     let filename: String
 
-    init(workID: String, filename: String) {
-        self.workID = workID
+    init(ticket: DownloadLedger.Ticket, filename: String) {
+        workID = ticket.workID
+        serial = ticket.serial
         self.filename = filename
     }
 
@@ -222,6 +218,10 @@ struct DownloadTag: Codable, Sendable {
         guard let data = description?.data(using: .utf8),
               let tag = try? JSONDecoder().decode(DownloadTag.self, from: data) else { return nil }
         self = tag
+    }
+
+    var ticket: DownloadLedger.Ticket {
+        DownloadLedger.Ticket(workID: workID, serial: serial ?? 0)
     }
 
     var encoded: String {
@@ -280,17 +280,17 @@ final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegate, @unch
         totalBytesWritten: Int64,
         totalBytesExpectedToWrite: Int64
     ) {
-        guard let tag = DownloadTag(downloadTask.taskDescription) else { return }
-        // One update per whole percent (or per 256 KiB when the length is unknown).
+        // One update per whole percent (or per 256 KiB when the length is unknown); the tag is decoded only then.
         let bucket = totalBytesExpectedToWrite > 0
             ? totalBytesWritten * 100 / totalBytesExpectedToWrite
             : -(totalBytesWritten / 262_144) - 1
-        guard lastBucket[downloadTask.taskIdentifier] != bucket else { return }
+        guard lastBucket[downloadTask.taskIdentifier] != bucket,
+              let tag = DownloadTag(downloadTask.taskDescription) else { return }
         lastBucket[downloadTask.taskIdentifier] = bucket
         let progress = DownloadProgress(written: totalBytesWritten, expected: totalBytesExpectedToWrite)
         let center = self.center
         Task { @MainActor in
-            center?.progressed(tag.workID, progress)
+            center?.progressed(tag.ticket, progress)
         }
     }
 
@@ -302,19 +302,21 @@ final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegate, @unch
         guard let tag = DownloadTag(downloadTask.taskDescription) else { return }
         settled.insert(downloadTask.taskIdentifier)
         lastBucket[downloadTask.taskIdentifier] = nil
-        var file: URL?
-        if let http = downloadTask.response as? HTTPURLResponse,
-           (200..<300).contains(http.statusCode),
-           // A catalog that answers with a web page (captcha, ads) did not send the book or paper.
-           http.mimeType?.lowercased() != "text/html" {
-            file = try? DownloadFiles.move(location, as: tag.filename)
+        let http = downloadTask.response as? HTTPURLResponse
+        // A non-2xx answer or a web page (captcha, ads) is not the book or paper.
+        let outcome: Result<URL, DownloadFailure>
+        if let failure = DownloadFailure(status: http?.statusCode, mimeType: http?.mimeType) {
+            outcome = .failure(failure)
+        } else if let file = try? DownloadFiles.move(location, as: tag.filename) {
+            outcome = .success(file)
+        } else {
+            outcome = .failure(.storage)
         }
         let center = self.center
-        Task { @MainActor [file] in
-            if let file {
-                center?.finished(tag.workID, file)
-            } else {
-                center?.failed(tag.workID, message: Strings.downloadFailed)
+        Task { @MainActor in
+            switch outcome {
+            case .success(let file): center?.finished(tag.ticket, file)
+            case .failure(let failure): center?.failed(tag.ticket, failure)
             }
         }
     }
@@ -322,10 +324,11 @@ final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegate, @unch
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         let alreadySettled = settled.remove(task.taskIdentifier) != nil
         lastBucket[task.taskIdentifier] = nil
-        guard error != nil, !alreadySettled, let tag = DownloadTag(task.taskDescription) else { return }
+        guard let error, !alreadySettled, let tag = DownloadTag(task.taskDescription) else { return }
+        let failure = DownloadFailure(transferError: error)
         let center = self.center
         Task { @MainActor in
-            center?.failed(tag.workID, message: Strings.downloadFailed)
+            center?.failed(tag.ticket, failure)
         }
     }
 

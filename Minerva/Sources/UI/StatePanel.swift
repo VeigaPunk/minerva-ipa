@@ -75,7 +75,7 @@ struct StatePanel: View {
                     .accessibilityIdentifier("stateBody")
                     .padding(.top, Metrics.smallGap)
             }
-            if let hint = state == .error ? Strings.errorHint(for: copy.body ?? "") : copy.hint {
+            if let hint = copy.hint {
                 Text(hint)
                     .font(Typography.helper)
                     .foregroundColor(Palette.inkMuted)
@@ -104,8 +104,7 @@ struct StatePanel: View {
     /// Android marks the state column as a polite live region; VoiceOver gets the same news as an announcement.
     private func announce() {
         guard state != .welcome, UIAccessibility.isVoiceOverRunning else { return }
-        let text = [copy.title, copy.body, state == .error ? Strings.errorHint(for: copy.body ?? "") : copy.hint]
-            .compactMap { $0 }.joined(separator: ". ")
+        let text = [copy.title, copy.body, copy.hint].compactMap { $0 }.joined(separator: ". ")
         guard !text.isEmpty else { return }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 300_000_000)

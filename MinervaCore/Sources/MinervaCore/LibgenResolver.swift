@@ -17,25 +17,33 @@ public struct LibgenResolver: Sendable {
     }
 
     /// Non-LibGen URLs are returned unchanged with zero requests. Throws CancellationError when the Task is
-    /// cancelled, else `TransportError.unreachable("LibGen download unavailable")` once every mirror failed.
+    /// cancelled, else `DownloadFailure.unavailable` with each mirror's last failure, in rotation order.
     public func resolve(_ raw: String) async throws -> String {
         guard let md5 = CatalogUrls.libgenMd5(raw), let first = try? JavaURI(raw).host else { return raw }
+        var failures: [MirrorFailure] = []
         for host in LibgenResolver.hosts(first) {
+            var reason = MirrorFailure.Reason.noFile
             for _ in 0..<LibgenResolver.attempts {
                 try Task.checkCancellation()
                 do {
-                    guard let key = try await key(host, md5) else { continue }
+                    guard let key = try await key(host, md5) else {
+                        reason = .noFile
+                        continue
+                    }
                     if let file = try await file(try JavaURI("https://" + host + "/get.php?md5=" + md5 + "&key=" + key)) {
                         return file
                     }
+                    reason = .noFile
                 } catch is CancellationError {
                     throw CancellationError()
                 } catch {
                     try Task.checkCancellation()
+                    reason = MirrorFailure.Reason(error)
                 }
             }
+            failures.append(MirrorFailure(host: host, reason: reason))
         }
-        throw TransportError.unreachable("LibGen download unavailable")
+        throw DownloadFailure.unavailable(failures)
     }
 
     static func hosts(_ first: String) -> [String] {
@@ -56,7 +64,7 @@ public struct LibgenResolver: Sendable {
     private func key(_ host: String, _ md5: String) async throws -> String? {
         let response = try await open(try JavaURI("https://" + host + "/ads.php?md5=" + md5), ["Accept": "text/html"])
         defer { response.close() }
-        if response.status != 200 { return nil }
+        if response.status != 200 { throw StatusError(status: response.status) }
         let page: Data
         do {
             page = try await response.body(limit: LibgenResolver.pageLimit)
@@ -127,6 +135,7 @@ public struct LibgenResolver: Sendable {
                !JavaString.startsWith(JavaString.trim(type).lowercased(), "text/html") {
                 return uri.toASCIIString()
             }
+            if status != 200 && status != 206 { throw StatusError(status: status) }
             return nil
         }
     }

@@ -35,7 +35,9 @@ final class LibgenResolverTests: XCTestCase {
             return Reply(200, "<html>No key here: get.php?md5=" + LibgenResolverTests.md5 + "</html>")
         }
         await assertThrowsError(try await LibgenResolver(transport: transport).resolve("https://libgen.bz/get.php?md5=" + LibgenResolverTests.md5)) {
-            XCTAssertEqual(TransportError.unreachable("LibGen download unavailable"), $0 as? TransportError)
+            XCTAssertEqual(DownloadFailure.unavailable(["libgen.bz", "libgen.li", "libgen.vg"].map {
+                MirrorFailure(host: $0, reason: .noFile)
+            }), $0 as? DownloadFailure)
         }
         XCTAssertEqual(["libgen.bz", "libgen.bz", "libgen.li", "libgen.li", "libgen.vg", "libgen.vg"], transport.requests.map { $0.url.host })
     }

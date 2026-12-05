@@ -4,7 +4,7 @@ import SwiftUI
 @main
 struct MinervaApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var search = SearchModel(repository: CatalogRepository(transport: AppEnvironment.makeTransport()))
+    @StateObject private var search = SearchModel(repository: CatalogRepository(transport: AppEnvironment.transport))
     @StateObject private var downloads = DownloadCenter.shared
 
     var body: some Scene {
@@ -29,12 +29,13 @@ enum AppEnvironment {
         #endif
     }()
 
-    static func makeTransport() -> HTTPTransport {
+    /// One catalog transport (one ephemeral URLSession) shared by search and the LibGen download resolver.
+    static let transport: HTTPTransport = {
         #if DEBUG
         if usesFixtures {
             return FixtureTransport()
         }
         #endif
         return URLSessionTransport()
-    }
+    }()
 }

@@ -15,6 +15,9 @@ final class URLSessionTransport: HTTPTransport, @unchecked Sendable {
         configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
         configuration.urlCredentialStorage = nil
         configuration.waitsForConnectivity = false
+        // The per-request timeout is an idle timeout; this bounds a server that trickles bytes (the default is
+        // seven days), so one slow mirror can never hold the loading panel open indefinitely.
+        configuration.timeoutIntervalForResource = 90
         session = URLSession(configuration: configuration)
     }
 
@@ -42,22 +45,20 @@ final class URLSessionTransport: HTTPTransport, @unchecked Sendable {
         }
     }
 
-    /// URLError.timedOut → .timedOut, cancellation → CancellationError, every other failure → .unreachable.
+    /// URLError.timedOut → .timedOut, cancellation of the calling Task → CancellationError, every other failure
+    /// (including a URLSession cancellation the Task did not ask for) → .unreachable. A stray CancellationError
+    /// would make the core abandon the whole search as superseded.
     static func map(_ error: Error) -> Error {
+        if Task.isCancelled { return CancellationError() }
         switch error {
         case is CancellationError, is TransportError, is CatalogLimitError:
             return error
         case let urlError as URLError:
-            switch urlError.code {
-            case .timedOut:
-                return TransportError.timedOut
-            case .cancelled:
-                return CancellationError()
-            default:
-                return Task.isCancelled ? CancellationError() : TransportError.unreachable(urlError.localizedDescription)
-            }
+            return urlError.code == .timedOut
+                ? TransportError.timedOut
+                : TransportError.unreachable(urlError.localizedDescription)
         default:
-            return Task.isCancelled ? CancellationError() : TransportError.unreachable(error.localizedDescription)
+            return TransportError.unreachable(error.localizedDescription)
         }
     }
 }

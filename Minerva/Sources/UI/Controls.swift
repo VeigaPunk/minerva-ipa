@@ -59,9 +59,13 @@ struct SearchBar: View {
     let hint: String
     var focused: FocusState<Bool>.Binding
     let onSubmit: () -> Void
+    /// One 15 pt input line (≈ 20 pt tall) scaled like `.body`. It reads SwiftUI's Dynamic Type environment, so the
+    /// app's AX2 cap and an in-app override apply; UIFontMetrics would read only the UIKit setting.
+    @ScaledMetric(relativeTo: .body) private var lineHeight: CGFloat = Metrics.searchLine
 
     var body: some View {
-        let inputHeight = UIFontMetrics(forTextStyle: .body).scaledValue(for: Metrics.searchHeight - 4)
+        // Android's 56 pt at the default size; larger text grows the bar by the extra line height only.
+        let inputHeight = max(Metrics.searchHeight, Metrics.searchHeight - Metrics.searchLine + lineHeight)
         HStack(spacing: 0) {
             TextField("", text: $query, prompt: Text(hint).foregroundColor(Palette.inkMuted))
                 .font(Typography.input)

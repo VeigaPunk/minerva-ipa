@@ -34,9 +34,13 @@ enum Strings {
 
     static let resultsLabel = "Results"
 
-    static func errorHint(for message: String) -> String? {
+    /// Advice under a failed search: what each LibGen mirror answered (when they were tried), then the network tip
+    /// for catalog and mirror failures. Android's message above it stays verbatim.
+    static func errorHint(for message: String, mirrors: String?) -> String? {
+        let advice = "If this keeps happening, try another network; mirrors can be blocked by a network or region."
+        if let mirrors { return "LibGen mirrors: " + mirrors + ". " + advice }
         guard message.hasPrefix("The catalog") || message.hasPrefix("Could not reach the catalog") else { return nil }
-        return "If this keeps happening, try another network; mirrors can be blocked by a network or region."
+        return advice
     }
 
     static let untitled = "Untitled"
@@ -44,8 +48,6 @@ enum Strings {
     static let download = "Download"
     static let downloadPreparing = "Preparing download…"
     static let downloadStarted = "Download started · Files › Minerva"
-    static let downloadUnsupported = "Couldn’t start this download. Check your connection and free storage, or try another result."
-    static let downloadFailed = "Download didn’t finish. Try again or choose another result."
     static let downloadAgain = "Download again"
     static let preparing = "Preparing…"
     static let share = "Share"

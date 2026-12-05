@@ -7,7 +7,7 @@ public final class CatalogRepository: Sendable {
     static let noOpenPdf = "No open-access PDF was found for this DOI."
     static let responseLimit = 2 * 1024 * 1024
     private static let paperLimit = 8
-    public static let appAgent = "MinervaIPA/0.1.0 (+https://github.com/VeigaPunk/minerva-app)"
+    public static let appAgent = "MinervaIPA/0.1.1 (+https://github.com/VeigaPunk/minerva-app)"
     /// Byte-identical to the APK's BROWSER_AGENT.
     public static let browserAgent = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 "
         + "(KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
@@ -16,6 +16,8 @@ public final class CatalogRepository: Sendable {
     static let unreadable = "The catalog returned an unreadable response. Try again later."
     static let unreachable = "Could not reach the catalog. Check your connection and try again."
     static let tooLarge = "The catalog response was too large. Try a more specific search."
+    /// Every LibGen mirror failed and the Gutenberg fallback answered without a match: not a real "nothing found".
+    static let libgenDown = "LibGen could not be searched, and Project Gutenberg had no EPUB/PDF match. Try again."
 
     private let transport: HTTPTransport
 
@@ -35,6 +37,7 @@ public final class CatalogRepository: Sendable {
         } catch {
             try Task.checkCancellation()
             if error is CancellationError { throw error }
+            if let notice = error as? SearchError { throw notice }
             throw SearchError(message: CatalogRepository.message(for: error))
         }
         try Task.checkCancellation()
@@ -48,6 +51,10 @@ public final class CatalogRepository: Sendable {
         case TransportError.timedOut: return tookTooLong
         case TransportError.unreachable: return unreachable
         case CatalogLimitError.tooLarge: return tooLarge
+        case let failure as StatusError:
+            return failure.status == 429
+                ? "The catalog is receiving too many requests. Try again later."
+                : "The catalog could not complete the search (HTTP \(failure.status))."
         default: return unreadable
         }
     }
@@ -69,16 +76,29 @@ public final class CatalogRepository: Sendable {
     }
 
     /// LibGen mirrors first; a mirror that fails or has no EPUB/PDF rows falls through to the next, then Gutenberg.
+    /// Each mirror's failure is kept, in order, so a failed or empty fallback can still say why LibGen was skipped.
     private func books(_ term: String) async throws -> [Work] {
+        var failures: [MirrorFailure] = []
         for mirror in CatalogUrls.libgenMirrors {
             do {
                 let found = try await fetch(CatalogUrls.libgenSearch(mirror, term), .libgen) { try LibgenHtml.read($0, mirror) }
                 if !found.isEmpty { return found }
             } catch {
                 try rethrowIfCancelled(error)
+                failures.append(MirrorFailure(host: URL(string: mirror)?.host ?? mirror, reason: .init(error)))
             }
         }
-        return try await fetch(CatalogUrls.books(term), .gutenberg, CatalogJson.books)
+        let works: [Work]
+        do {
+            works = try await fetch(CatalogUrls.books(term), .gutenberg, CatalogJson.books)
+        } catch {
+            try rethrowIfCancelled(error)
+            throw SearchError(message: CatalogRepository.message(for: error), mirrorFailures: failures)
+        }
+        if works.isEmpty && failures.count == CatalogUrls.libgenMirrors.count {
+            throw SearchError(message: CatalogRepository.libgenDown, mirrorFailures: failures)
+        }
+        return works
     }
 
     /// Sci-Hub first (Crossref supplies metadata), then arXiv, then Semantic Scholar for DOIs.
@@ -210,8 +230,7 @@ public final class CatalogRepository: Sendable {
                 continue
             }
             if status == 404 && source == .semanticScholar { throw SearchError(message: CatalogRepository.noOpenPdf) }
-            if status == 429 { throw SearchError(message: "The catalog is receiving too many requests. Try again later.") }
-            if status != 200 { throw SearchError(message: "The catalog could not complete the search (HTTP \(status)).") }
+            if status != 200 { throw StatusError(status: status) }
             if response.expectedContentLength > Int64(CatalogRepository.responseLimit) {
                 throw SearchError(message: CatalogRepository.tooLarge)
             }

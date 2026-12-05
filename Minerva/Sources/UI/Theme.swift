@@ -56,6 +56,8 @@ struct Metrics {
 
     static let segmentInset: CGFloat = 4
     static let searchHeight: CGFloat = 56
+    /// Height of one 15 pt input line; the part of the search bar that grows with Dynamic Type.
+    static let searchLine: CGFloat = 20
     static let searchButton: CGFloat = 48
     static let searchButtonMargin: CGFloat = 4
     static let searchIconPadding: CGFloat = 12

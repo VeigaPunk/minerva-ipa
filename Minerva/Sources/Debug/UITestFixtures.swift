@@ -44,7 +44,7 @@ final class FixtureTransport: HTTPTransport {
             switch Self.outcome {
             case "timeout": throw TransportError.timedOut
             case "unreachable": throw TransportError.unreachable("Test mirror offline")
-            case "blocked": throw TransportError.unreachable("Test mirror offline")
+            case "blocked": return FixtureResponse(status: 403, type: "text/html", body: Data())
             case "empty": return FixtureResponse(status: 200, type: "text/html", body: FixtureData.libgenEmpty)
             default: break
             }
@@ -116,26 +116,28 @@ private final class FixtureResponse: HTTPResponse {
 /// Slow on purpose so UI-test screenshots can catch the progress; the opt-in first-step pause also guards the toast.
 @MainActor
 final class FixtureDownloader {
-    func run(_ work: Work, center: DownloadCenter) {
+    func run(_ work: Work, _ ticket: DownloadLedger.Ticket, center: DownloadCenter) {
         Task {
             do {
                 let filename = try DownloadNames.filename(work.title, work.fileExtension)
                 try await Task.sleep(nanoseconds: 600_000_000)
-                center.began(work.id)
+                center.began(ticket)
                 let epub = work.fileExtension == "epub"
                 let total: Int64 = epub ? 1_143_210 : 2_411_724
                 let steps: Int64 = 40
                 for step in 1...steps {
                     try await Task.sleep(nanoseconds: 250_000_000)
-                    center.progressed(work.id, DownloadProgress(written: total * step / steps, expected: total))
+                    center.progressed(ticket, DownloadProgress(written: total * step / steps, expected: total))
                     if step == 1 && ProcessInfo.processInfo.arguments.contains("-MinervaFixturePause") {
                         try await Task.sleep(nanoseconds: 8_000_000_000)
                     }
                 }
                 let data = epub ? FixtureFiles.epub(for: work) : FixtureFiles.pdf(for: work)
-                center.finished(work.id, try DownloadFiles.write(data, as: filename))
+                center.finished(ticket, try DownloadFiles.write(data, as: filename))
+            } catch is CancellationError {
+                center.withdrawn(ticket)
             } catch {
-                center.failed(work.id, message: Strings.downloadUnsupported)
+                center.failed(ticket, .storage)
             }
         }
     }

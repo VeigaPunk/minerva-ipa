@@ -86,13 +86,19 @@ final class ScreenshotTests: XCTestCase {
     func testActionableFailureAndEmptyStates() throws {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        let hint = "If this keeps happening, try another network; mirrors can be blocked by a network or region."
+        let advice = "If this keeps happening, try another network; mirrors can be blocked by a network or region."
+        // Android's message for the Gutenberg fallback stays verbatim; each LibGen mirror's own failure is listed
+        // beneath it in mirror order, so a block (HTTP 403) reads differently from a timeout or an outage.
         let failures = [
-            ("timeout", "The catalog took too long to respond. Try again."),
-            ("unreachable", "Could not reach the catalog. Check your connection and try again."),
-            ("blocked", "Could not reach the catalog. Check your connection and try again."),
+            ("timeout", "The catalog took too long to respond. Try again.",
+             "libgen.li timed out; libgen.bz timed out; libgen.vg timed out"),
+            ("unreachable", "Could not reach the catalog. Check your connection and try again.",
+             "libgen.li could not be reached; libgen.bz could not be reached; libgen.vg could not be reached"),
+            ("blocked", "Could not reach the catalog. Check your connection and try again.",
+             "libgen.li answered HTTP 403; libgen.bz answered HTTP 403; libgen.vg answered HTTP 403"),
         ]
         for failure in failures {
+            let hint = "LibGen mirrors: " + failure.2 + ". " + advice
             app.launchArguments = ["-MinervaUITestFixtures", "-MinervaFixtureOutcome=\(failure.0)"]
             app.launch()
             search(app, "middlemarch")
@@ -106,6 +112,7 @@ final class ScreenshotTests: XCTestCase {
                           "Try again did not start a new search")
             XCTAssertTrue(app.element("stateBody").waitFor(label: failure.1, timeout: 20),
                           "the retried search did not resolve")
+            XCTAssertEqual(app.element("stateHint").label, hint)
             app.terminate()
         }
 
@@ -116,8 +123,14 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.element("stateBody").label.contains("Try a surname or a shorter title."))
         XCTAssertFalse(app.element("stateHint").exists)
         Screenshots.capture("state-empty", in: self)
+        // Searching again replaces the panel with Loading, and the finished search must replace Loading again.
         app.buttons["searchButton"].tap()
-        XCTAssertEqual(app.element("stateBody").label, "No LibGen or Gutenberg EPUB/PDF matched “no such book”. Try a surname or a shorter title.")
+        XCTAssertTrue(app.element("stateBody").waitFor(label: "Searching LibGen…", timeout: 5),
+                      "searching again did not start a new search")
+        XCTAssertTrue(app.element("stateBody").waitFor(
+            label: "No LibGen or Gutenberg EPUB/PDF matched “no such book”. Try a surname or a shorter title.",
+            timeout: 20), "the panel stayed on Searching… after the search finished")
+        XCTAssertTrue(app.element("stateTitle").waitFor(label: "Nothing found", timeout: 1))
     }
 
     @MainActor

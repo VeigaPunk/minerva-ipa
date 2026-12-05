@@ -11,6 +11,8 @@ final class SearchModel: ObservableObject {
     @Published private(set) var works: [Work] = []
     @Published private(set) var submittedQuery = ""
     @Published private(set) var errorMessage = ""
+    /// Why each LibGen mirror was skipped before the search failed; set and cleared with `errorMessage`.
+    private(set) var errorMirrors: String?
     @Published private(set) var helperShowsError = false
     /// Bumped on every render so the state panel fades in again, even LOADING → LOADING.
     @Published private(set) var renderID = 0
@@ -68,18 +70,19 @@ final class SearchModel: ObservableObject {
         let category = self.category
         submittedQuery = term
         errorMessage = ""
+        errorMirrors = nil
         works = []
         render(.loading)
         pending = Task { [repository] in
             do {
                 let result = try await repository.search(category, term)
                 self.showResults(generation, result)
-            } catch is CancellationError {
-                // Superseded or cleared: nothing may land.
             } catch let notice as SearchError {
-                self.showError(generation, notice.message)
+                self.showError(generation, notice.message, mirrors: MirrorFailure.list(notice.mirrorFailures))
             } catch {
-                self.showError(generation, "")
+                // A superseded or cleared search is dropped by the generation guard. Any other ending, including a
+                // cancellation nobody asked for, must leave the loading panel: loading never outlives its search.
+                self.showError(generation, "", mirrors: nil)
             }
         }
     }
@@ -97,10 +100,11 @@ final class SearchModel: ObservableObject {
         render(result.isEmpty ? .empty : .results)
     }
 
-    private func showError(_ generation: Int, _ message: String) {
+    private func showError(_ generation: Int, _ message: String, mirrors: String?) {
         guard generation == searchGeneration, !Task.isCancelled else { return }
         pending = nil
         errorMessage = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        errorMirrors = mirrors
         render(.error)
     }
 
@@ -108,6 +112,7 @@ final class SearchModel: ObservableObject {
         cancelSearch()
         submittedQuery = ""
         errorMessage = ""
+        errorMirrors = nil
         works = []
         render(.welcome)
     }
@@ -155,8 +160,8 @@ final class SearchModel: ObservableObject {
         case .empty:
             return StateCopy(title: Strings.emptyTitle, body: Strings.emptyBody(category, submittedQuery), hint: nil)
         case .error:
-            return StateCopy(title: Strings.errorTitle,
-                             body: errorMessage.isEmpty ? Strings.errorFallback : errorMessage, hint: nil)
+            let body = errorMessage.isEmpty ? Strings.errorFallback : errorMessage
+            return StateCopy(title: Strings.errorTitle, body: body, hint: Strings.errorHint(for: body, mirrors: errorMirrors))
         case .results:
             return StateCopy()
         }
