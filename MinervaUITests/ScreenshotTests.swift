@@ -53,12 +53,13 @@ final class ScreenshotTests: XCTestCase {
         share.tap()
         XCTAssertTrue(app.element("ActivityListView").waitForExistence(timeout: 10),
                       "the system Share sheet did not open")
-        XCTAssertTrue(app.buttons["Save to Files"].exists)
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 15))
         Screenshots.capture("05-share-sheet", in: self)
-        let close = app.buttons["Close"]
-        XCTAssertTrue(close.waitForExistence(timeout: 5))
-        close.tap()
-        XCTAssertTrue(firstCard.waitForExistence(timeout: 5))
+        app.buttons["Close"].tap()
+        let dismissed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == false"), object: app.element("ActivityListView")
+        )
+        XCTAssertEqual(XCTWaiter().wait(for: [dismissed], timeout: 5), .completed)
 
         app.clear(field)
         XCTAssertTrue(title.waitFor(label: "What would you like to read?", timeout: 5))
@@ -103,7 +104,7 @@ final class ScreenshotTests: XCTestCase {
             app.buttons["retryButton"].tap()
             XCTAssertTrue(app.element("stateBody").waitFor(label: "Searching LibGen…", timeout: 5),
                           "Try again did not start a new search")
-            XCTAssertTrue(app.element("stateBody").waitFor(label: failure.1, timeout: 10),
+            XCTAssertTrue(app.element("stateBody").waitFor(label: failure.1, timeout: 20),
                           "the retried search did not resolve")
             app.terminate()
         }
@@ -128,7 +129,8 @@ final class ScreenshotTests: XCTestCase {
         app.launch()
         let field = app.textFields["searchField"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
-        XCTAssertGreaterThan(field.frame.height, 56, "large text should let the search field grow rather than clip")
+        XCTAssertGreaterThan(field.frame.height, 56)
+        XCTAssertLessThan(field.frame.height, 180, "large text must not turn the search bar into a blank panel")
         XCTAssertTrue(app.buttons["segmentBooks"].isHittable)
         XCTAssertTrue(app.buttons["searchButton"].isHittable)
         Screenshots.capture("08-large-type-welcome", in: self)

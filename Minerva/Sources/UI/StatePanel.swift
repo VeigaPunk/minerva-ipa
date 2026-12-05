@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// The non-results body: welcome (owl medallion), loading (spinner, revealed after 180 ms), empty, error (Try again).
-/// A new identity per render (`.id(renderID)`) restarts the fade, like `stateColumn.setAlpha(0f).animate()`.
+/// `SearchModel.renderID` restarts the fade without remounting UIKit-backed subtree accessibility nodes.
 struct StatePanel: View {
     /// Loading text waits this long before fading in, so fast answers never flash a spinner.
     static let loadingRevealDelay = 0.18
@@ -12,6 +12,7 @@ struct StatePanel: View {
     let copy: SearchModel.StateCopy
     let compact: Bool
     let maxWidth: CGFloat
+    let renderID: Int
     let onRetry: () -> Void
 
     @State private var visible = false
@@ -28,13 +29,17 @@ struct StatePanel: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .opacity(visible ? 1 : 0)
-        .onAppear {
-            let delay = state == .loading ? Self.loadingRevealDelay : 0
-            withAnimation(.easeInOut(duration: Self.fadeDuration).delay(delay)) {
-                visible = true
-            }
-            announce()
-        }
+        .onAppear { reveal() }
+        .onChange(of: renderID) { _ in reveal() }
+    }
+
+    private func reveal() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { visible = false }
+        let delay = state == .loading ? Self.loadingRevealDelay : 0
+        withAnimation(.easeInOut(duration: Self.fadeDuration).delay(delay)) { visible = true }
+        announce()
     }
 
     private var column: some View {

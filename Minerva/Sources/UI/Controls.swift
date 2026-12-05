@@ -61,6 +61,7 @@ struct SearchBar: View {
     let onSubmit: () -> Void
 
     var body: some View {
+        let inputHeight = UIFontMetrics(forTextStyle: .body).scaledValue(for: Metrics.searchHeight - 4)
         HStack(spacing: 0) {
             TextField("", text: $query, prompt: Text(hint).foregroundColor(Palette.inkMuted))
                 .font(Typography.input)
@@ -101,7 +102,7 @@ struct SearchBar: View {
             .accessibilityIdentifier("searchButton")
             .accessibilityLabel(Strings.searchAction)
         }
-        .frame(minHeight: Metrics.searchHeight)
+        .frame(height: inputHeight)
         .background(
             RoundedRectangle(cornerRadius: Metrics.fieldRadius, style: .continuous)
                 .fill(Palette.canvas)

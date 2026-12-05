@@ -85,9 +85,9 @@ struct ContentView: View {
                 copy: model.stateCopy,
                 compact: compact,
                 maxWidth: metrics.stateMaxWidth,
-                onRetry: { model.retry() }
+                onRetry: { model.retry() },
+                renderID: model.renderID
             )
-            .id(model.renderID)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
