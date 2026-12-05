@@ -6,18 +6,25 @@ Minerva for iOS is a native SwiftUI port of [Minerva](https://github.com/VeigaPu
 Same sources, same search, same OLED-black JetBrains Mono interface. No account, no tracking, no saved search history.
 iOS 16 or later.
 
-## Install (sideload)
+## Get the app
 
-Minerva is not on the App Store. Download `minerva.ipa` from the
-[`v0.1.0-proto` pre-release](../../releases/tag/v0.1.0-proto) (or the **minerva-ipa** artifact of the latest successful
-[iOS workflow run](../../actions/workflows/ios.yml)) and install it with one of:
+> [!IMPORTANT]
+> **[Download minerva.ipa](https://github.com/VeigaPunk/minerva-ipa/releases/latest/download/minerva.ipa)**.
+> Always the latest release; iOS 16 or later. This repository is private, so open the link in a browser signed in
+> to a GitHub account that has access. [Release notes and checksums](https://github.com/VeigaPunk/minerva-ipa/releases).
 
-- [AltStore](https://altstore.io) or [SideStore](https://sidestore.io) — open the IPA from the Files app in AltStore/SideStore.
-- [Sideloadly](https://sideloadly.io) — drag the IPA onto Sideloadly with your iPhone connected.
+Minerva is not on the App Store. Load the file with any sideloading tool that takes an `.ipa` (IPA Pal,
+[AltStore Classic](https://altstore.io), [SideStore](https://sidestore.io), [Sideloadly](https://sideloadly.io)):
 
-A free Apple ID works: the tool re-signs the app with your account. Free-account apps expire after **7 days**;
-AltStore/SideStore refresh them automatically, Sideloadly needs a re-install. The IPA carries no entitlements,
-so nothing needs a paid developer account.
+1. Download `minerva.ipa` on the phone (Safari saves it to Files › Downloads) or on the computer that runs the tool.
+2. In the tool, add the IPA and let it sign and install. AltStore Classic / SideStore: My Apps → **+** → pick the file.
+   Sideloadly: connect the iPhone, drag the file in, enter your Apple ID, Start.
+3. If iOS will not open the app: Settings › General › VPN & Device Management → trust the developer profile, and turn on
+   Settings › Privacy & Security › Developer Mode if asked. Then open **Minerva**.
+
+The IPA is ad-hoc signed and carries no entitlements, so the tool can sign it with any account and nothing needs a paid
+developer account. With a free Apple ID the app expires after **7 days**; AltStore/SideStore refresh it, Sideloadly
+needs a re-install.
 
 ## How it works
 
