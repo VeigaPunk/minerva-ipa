@@ -10,8 +10,7 @@ iOS 16 or later.
 
 > [!IMPORTANT]
 > **[Download minerva.ipa](https://github.com/VeigaPunk/minerva-ipa/releases/latest/download/minerva.ipa)**.
-> Always the latest release; iOS 16 or later. This repository is private, so open the link in a browser signed in
-> to a GitHub account that has access. [Release notes and checksums](https://github.com/VeigaPunk/minerva-ipa/releases).
+> Always the latest release; iOS 16 or later. [Release notes and checksums](https://github.com/VeigaPunk/minerva-ipa/releases).
 
 Minerva is not on the App Store. Load the file with any sideloading tool that takes an `.ipa` (IPA Pal,
 [AltStore Classic](https://altstore.io), [SideStore](https://sidestore.io), [Sideloadly](https://sideloadly.io)):
@@ -21,6 +20,9 @@ Minerva is not on the App Store. Load the file with any sideloading tool that ta
    Sideloadly: connect the iPhone, drag the file in, enter your Apple ID, Start.
 3. If iOS will not open the app: Settings › General › VPN & Device Management → trust the developer profile, and turn on
    Settings › Privacy & Security › Developer Mode if asked. Then open **Minerva**.
+
+AltStore Classic and SideStore can also install it from a source, without handling the file: Sources → **+** → paste
+`https://raw.githubusercontent.com/VeigaPunk/minerva-ipa/main/altstore-source.json`.
 
 The IPA is ad-hoc signed and carries no entitlements, so the tool can sign it with any account and nothing needs a paid
 developer account. With a free Apple ID the app expires after **7 days**; AltStore/SideStore refresh it, Sideloadly

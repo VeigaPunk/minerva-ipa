@@ -1,0 +1,32 @@
+{
+  "name": "Minerva (VeigaPunk)",
+  "subtitle": "A small, quiet way to find something good to read.",
+  "website": "https://github.com/VeigaPunk/minerva-ipa",
+  "apps": [
+    {
+      "name": "Minerva",
+      "bundleIdentifier": "com.minervaapk",
+      "developerName": "VeigaPunk",
+      "subtitle": "A small, quiet way to find something good to read.",
+      "localizedDescription": "Search for a book or a paper and download it to the Files app. No account, no tracking, no saved search history. Prototype iOS port of Minerva v1.2 for Android.",
+      "iconURL": "https://raw.githubusercontent.com/VeigaPunk/minerva-ipa/main/Minerva/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png",
+      "category": "utilities",
+      "versions": [
+        {
+          "version": "0.1.0",
+          "buildVersion": "1",
+          "date": "2026-12-05",
+          "localizedDescription": "First sideloadable prototype.",
+          "downloadURL": "https://github.com/VeigaPunk/minerva-ipa/releases/download/v0.1.0-proto/minerva.ipa",
+          "size": 5374613,
+          "minOSVersion": "16.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
