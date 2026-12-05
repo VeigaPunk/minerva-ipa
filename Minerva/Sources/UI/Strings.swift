@@ -33,6 +33,12 @@ enum Strings {
     static let retry = "Try again"
 
     static let resultsLabel = "Results"
+
+    static func errorHint(for message: String) -> String? {
+        guard message.hasPrefix("The catalog") || message.hasPrefix("Could not reach the catalog") else { return nil }
+        return "If this keeps happening, try another network; mirrors can be blocked by a network or region."
+    }
+
     static let untitled = "Untitled"
     static let metaSeparator = " · "
     static let download = "Download"

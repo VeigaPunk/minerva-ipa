@@ -46,9 +46,9 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 | 24 | OLED-black canvas, always dark, grey hairlines, off-white type (palette from `colors.xml`) | ported | `Palette`, `UIUserInterfaceStyle = Dark`, black launch screen |
 | 25 | JetBrains Mono NL Nerd Font Regular/Medium for all text | ported | Same two TTF files bundled (`UIAppFonts`); sizes from `dimens.xml` (sp → pt, scaling with Dynamic Type) |
 | 26 | Screen structure: brand + tagline, segmented track, search field, source helper line, "How it works", results or state panel | ported | `ContentView` |
-| 27 | States: welcome with the Wisdom Owl medallion, loading (spinner revealed after 180 ms, 160 ms fades), empty, error with **Try again** | ported | `StatePanel` |
-| 28 | Result cards: title (3 lines), authors (2 lines), `source · year · EXT`, tonal Download pill; results header with match count; fading list edge | ported | `ResultsList`, `ResultCard` |
-| 29 | Portrait / landscape / short-window layouts (tighter spacing, inline "How it works", owl and tagline hidden under 480 dp height), 600 dp max content width | ported | `Metrics`, measured from the window size |
+| 27 | States: welcome with the Wisdom Owl medallion, loading (spinner revealed after 180 ms, 160 ms fades), empty, error with **Try again** | adapted | `StatePanel`; Android's message stays verbatim, with network/mirror advice beneath |
+| 28 | Result cards: title (3 lines), authors (2 lines), `source · year · EXT`, tonal Download pill; results header with match count; fading list edge | ported | `ResultsList`, `ResultCard`; empty creators are hidden, and a creator that repeats the title is not shown again |
+| 29 | Portrait / landscape / short-window layouts (tighter spacing, inline "How it works", owl and tagline hidden under 480 dp height), 600 dp max content width | adapted | `Metrics`, measured from the window size; the tagline stays in landscape with tight spacing and stacks "How it works" at accessibility text sizes |
 | 30 | Edge-to-edge drawing with system-bar, cutout and keyboard insets | adapted | SwiftUI safe areas and keyboard avoidance; the list scrolls and dismisses the keyboard interactively |
 | 31 | Ripple feedback on buttons | adapted | Translucent press highlight in the same tint |
 | 32 | "How it works" text: "…then find it in Downloads." | adapted | "…then find it in Files › On My iPhone › Minerva." |
@@ -72,11 +72,11 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 
 ## Summary
 
-- ported: 27
-- adapted: 14
+- ported: 26
+- adapted: 15
 - deferred: 3 (#23 completion notification, #41 process-death state restoration, #44 F-Droid/fastlane metadata)
 
-## Small differences inside ported features
+## Small differences inside ported/adapted features
 
 - Downloads from Sci-Hub, arXiv, Gutenberg and publishers send the catalog's browser User-Agent; Android's Download
   Manager sent its own. LibGen CDN downloads send the system default.
@@ -85,6 +85,8 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 - JSON nested deeper than 512 levels is rejected as an unreadable response. Android reached the same message through
   a stack overflow.
 - One idle timeout per request replaces Android's connect + read timeout pair.
+- A catalog error that already mentions retrying also explains that blocked mirrors may require another network, rather than replacing
+  Android's error text.
 
 ## Evidence
 
@@ -97,4 +99,9 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
   from here as it is for the Android app.
 - CI (`.github/workflows/ios.yml`): device IPA build, IPA structure check, simulator UI tests with screenshots, and a
   non-gating live step that searches the real catalogs and downloads one book and one paper in the simulator.
+  Fixture UI tests also open and dismiss the system Share sheet and cover timeout, unreachable/blocked mirrors, empty
+  results, duplicate-title creators, landscape tagline, and large Dynamic Type. The fixture pauses only when explicitly
+  launched for that test, so its toast assertion is strict; production keeps Android's two-second toast duration.
 - Not verified: installation on a physical device. The build host has no macOS and no iOS device.
+- Not verified: actual iPad hardware, VoiceOver interaction, or keyboard navigation. CI's simulator is iPhone 17;
+  the 600 pt content-width cap and explicit iPad Share source are implemented, not a claim of an iPad simulator run.

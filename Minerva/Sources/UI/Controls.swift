@@ -119,9 +119,11 @@ struct SearchBar: View {
 struct HowItWorks: View {
     let inline: Bool
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         Group {
-            if inline {
+            if inline && !typeSize.isAccessibilitySize {
                 HStack(alignment: .firstTextBaseline, spacing: Metrics.smallGap) {
                     label
                     sentence.frame(maxWidth: .infinity, alignment: .leading)
@@ -247,8 +249,15 @@ struct ShareSheet: UIViewControllerRepresentable {
     let url: URL
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        // Keep the source view and centred rect explicit for iPad and split-view popovers.
+        controller.loadViewIfNeeded()
+        controller.popoverPresentationController?.sourceView = controller.view
+        controller.popoverPresentationController?.sourceRect = CGRect(
+            x: controller.view.bounds.midX, y: controller.view.bounds.midY, width: 1, height: 1
+        )
+        return controller
     }
 
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
+    func updateUIViewController(_ controller: UIViewController, context: Context) {}
 }

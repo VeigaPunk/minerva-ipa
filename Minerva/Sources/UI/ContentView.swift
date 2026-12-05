@@ -35,9 +35,8 @@ struct ContentView: View {
                 .font(Typography.brand)
                 .foregroundColor(Palette.ink)
                 .accessibilityAddTraits(.isHeader)
-
-            if !compact {
-                // Short windows keep their height for results; the how-it-works row below still explains the app.
+            if metrics.landscape || !compact {
+                // Android keeps the tagline in landscape; only a short portrait window drops it for results.
                 Text(Strings.tagline)
                     .font(Typography.subtitle)
                     .foregroundColor(Palette.inkMuted)

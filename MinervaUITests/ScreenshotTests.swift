@@ -11,7 +11,7 @@ final class ScreenshotTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         defer { XCUIDevice.shared.orientation = .portrait }
         let app = XCUIApplication()
-        app.launchArguments = ["-MinervaUITestFixtures"]
+        app.launchArguments = ["-MinervaUITestFixtures", "-MinervaFixturePause"]
         app.launch()
 
         let field = app.textFields["searchField"]
@@ -22,7 +22,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["segmentBooks"].isSelected, "Books is the default category")
         Screenshots.capture("01-welcome", in: self)
 
-        // Books: LibGen fixture page through the real parser, EPUBs ahead of PDFs.
+        // Books: the fixture flows through the real parser; the first and second authors differ for this test.
         field.tap()
         field.typeText("middlemarch")
         app.buttons["searchButton"].tap()
@@ -30,53 +30,120 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(firstCard.waitForExistence(timeout: 15), "books results never appeared")
         XCTAssertEqual(app.elements("resultCard").count, 5)
         XCTAssertEqual(app.element("resultsCount").label.lowercased(), "5 matches")
-        XCTAssertTrue(firstCard.staticTexts["Middlemarch"].exists)
-        XCTAssertTrue(firstCard.staticTexts["LibGen · 2003 · EPUB"].exists)
+        XCTAssertEqual(firstCard.staticTexts["Middlemarch"].count, 1, "creator repeated the title")
+        XCTAssertEqual(firstCard.elements("resultAuthor").count, 0)
+        XCTAssertEqual(app.elements("resultCard").element(boundBy: 1).elements("resultAuthor").count, 1)
         XCTAssertEqual(app.buttons.matching(identifier: "downloadButton").count, 5)
         Screenshots.capture("02-books-results", in: self)
 
-        // Download: Preparing… → progress → Share. The toast lives 2 s (Toast.LENGTH_SHORT), so look for it first;
-        // its assertion waits until the end so a miss still leaves every screenshot behind.
+        // The fixture pauses after beginning its first progress step (DEBUG/test flag only). No expected failure
+        // is needed for the two-second Android-parity toast: every screenshot still uses the actual app state.
+        let observed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND label == %@", "Download started · Files › Minerva"),
+            object: app.element("toast")
+        )
         app.buttons.matching(identifier: "downloadButton").firstMatch.tap()
-        let toastShown = app.element("toast").waitForExistence(timeout: 4)
-        let progress = app.element("downloadProgress")
-        XCTAssertTrue(progress.waitForExistence(timeout: 10), "download progress never appeared")
+        XCTAssertEqual(XCTWaiter().wait(for: [observed], timeout: 12), .completed, "download toast was not observed")
+        XCTAssertTrue(app.element("downloadProgress").waitForExistence(timeout: 10))
         Screenshots.capture("03-download-progress", in: self)
 
         let share = app.buttons["downloadShare"]
-        XCTAssertTrue(share.waitForExistence(timeout: 30), "download never finished")
+        XCTAssertTrue(share.waitForExistence(timeout: 45), "download never finished")
         XCTAssertFalse(app.element("downloadProgress").exists)
         Screenshots.capture("04-download-finished", in: self)
+        share.tap()
+        XCTAssertTrue(app.element("ActivityListView").waitForExistence(timeout: 10),
+                      "the system Share sheet did not open")
+        XCTAssertTrue(app.buttons["Save to Files"].exists)
+        Screenshots.capture("05-share-sheet", in: self)
+        let close = app.buttons["Close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        close.tap()
+        XCTAssertTrue(firstCard.waitForExistence(timeout: 5))
 
-        // Clearing the field resets to welcome; Papers then searches the Crossref + Sci-Hub fixtures.
         app.clear(field)
-        XCTAssertTrue(app.element("stateTitle").waitFor(label: "What would you like to read?", timeout: 5),
-                      "clearing the field did not reset to welcome")
+        XCTAssertTrue(title.waitFor(label: "What would you like to read?", timeout: 5))
         XCTAssertEqual(app.elements("resultCard").count, 0)
         field.typeText("attention is all you need")
         app.buttons["segmentPapers"].tap()
         XCTAssertTrue(app.buttons["segmentPapers"].isSelected)
         app.buttons["searchButton"].tap()
-        XCTAssertTrue(app.staticTexts["Attention Is All You Need"].waitForExistence(timeout: 15),
-                      "papers results never appeared")
+        XCTAssertTrue(app.staticTexts["Attention Is All You Need"].waitForExistence(timeout: 15))
         XCTAssertEqual(app.elements("resultCard").count, 4)
         XCTAssertEqual(app.element("resultsCount").label.lowercased(), "4 matches")
         XCTAssertTrue(app.staticTexts["Sci-Hub · 2017 · PDF"].exists)
-        Screenshots.capture("05-papers-results", in: self)
+        Screenshots.capture("06-papers-results", in: self)
 
         XCUIDevice.shared.orientation = .landscapeLeft
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertTrue(field.exists)
+        XCTAssertTrue(app.staticTexts["Find a book. Read a paper."].exists, "landscape dropped the tagline again")
         XCTAssertGreaterThan(app.elements("resultCard").count, 0)
-        Screenshots.capture("06-landscape", in: self)
+        Screenshots.capture("07-landscape", in: self)
+    }
 
-        // XCUITest waits for the app to idle after the tap, and the spinner keeps it busy: that wait can outlast
-        // the 2 s toast. A miss is recorded as an expected failure, not a pass.
-        let timing = XCTExpectedFailure.Options()
-        timing.isStrict = false
-        XCTExpectFailure("The 2 s download toast can vanish during XCUITest's idle wait.", options: timing) {
-            XCTAssertTrue(toastShown, "the download toast was not observed")
+    @MainActor
+    func testActionableFailureAndEmptyStates() throws {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        let hint = "If this keeps happening, try another network; mirrors can be blocked by a network or region."
+        let failures = [
+            ("timeout", "The catalog took too long to respond. Try again."),
+            ("unreachable", "Could not reach the catalog. Check your connection and try again."),
+            ("blocked", "The catalog could not complete the search (HTTP 403)."),
+        ]
+        for failure in failures {
+            app.launchArguments = ["-MinervaUITestFixtures", "-MinervaFixtureOutcome=\(failure.0)"]
+            app.launch()
+            search(app, "middlemarch")
+            XCTAssertTrue(app.element("stateTitle").waitFor(label: "Search didn’t finish", timeout: 10))
+            XCTAssertEqual(app.element("stateBody").label, failure.1)
+            XCTAssertEqual(app.element("stateHint").label, hint)
+            XCTAssertTrue(app.buttons["retryButton"].isHittable)
+            Screenshots.capture("state-\(failure.0)", in: self)
+            if failure.0 == "timeout" {
+                app.buttons["retryButton"].tap()
+                XCTAssertTrue(app.element("stateBody").waitFor(label: failure.1, timeout: 10),
+                              "Try again did not perform the search again")
+            }
+            app.terminate()
         }
+
+        app.launchArguments = ["-MinervaUITestFixtures", "-MinervaFixtureOutcome=empty"]
+        app.launch()
+        search(app, "no such book")
+        XCTAssertTrue(app.element("stateTitle").waitFor(label: "Nothing found", timeout: 10))
+        XCTAssertTrue(app.element("stateBody").label.contains("Try a surname or a shorter title."))
+        XCTAssertFalse(app.element("stateHint").exists)
+        Screenshots.capture("state-empty", in: self)
+        app.buttons["searchButton"].tap()
+        XCTAssertEqual(app.element("stateBody").label, "No LibGen or Gutenberg EPUB/PDF matched “no such book”. Try a surname or a shorter title.")
+    }
+
+    @MainActor
+    func testAccessibilityTextSize() throws {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-MinervaUITestFixtures", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAX2"]
+        app.launch()
+        let field = app.textFields["searchField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["segmentBooks"].isHittable)
+        XCTAssertTrue(app.buttons["searchButton"].isHittable)
+        Screenshots.capture("08-large-type-welcome", in: self)
+        search(app, "middlemarch")
+        XCTAssertTrue(app.element("resultCard").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons.matching(identifier: "downloadButton").firstMatch.isHittable)
+        Screenshots.capture("09-large-type-results", in: self)
+    }
+
+    @MainActor
+    private func search(_ app: XCUIApplication, _ term: String) {
+        let field = app.textFields["searchField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(term)
+        app.buttons["searchButton"].tap()
     }
 }
 

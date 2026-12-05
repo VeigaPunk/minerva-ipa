@@ -8,6 +8,10 @@ import UIKit
 
 /// Serves canned catalog responses keyed by host and path.
 final class FixtureTransport: HTTPTransport {
+    private static let outcome: String? = ProcessInfo.processInfo.arguments.first {
+        $0.hasPrefix("-MinervaFixtureOutcome=")
+    }.map { String($0.dropFirst("-MinervaFixtureOutcome=".count)) }
+
     func open(_ request: HTTPRequest) async throws -> HTTPResponse {
         // A short, cancellable network pause so the delayed loading state is exercised too.
         try await Task.sleep(nanoseconds: 350_000_000)
@@ -17,12 +21,25 @@ final class FixtureTransport: HTTPTransport {
         switch host {
         case "libgen.li", "libgen.bz", "libgen.vg":
             guard path == "/index.php" else { return FixtureResponse(status: 404, type: "text/html", body: Data()) }
+            switch Self.outcome {
+            case "timeout": throw TransportError.timedOut
+            case "unreachable": throw TransportError.unreachable("Test mirror offline")
+            case "blocked": return FixtureResponse(status: 403, type: "text/html", body: Data())
+            case "empty": return FixtureResponse(status: 200, type: "text/html", body: FixtureData.libgenEmpty)
+            default: break
+            }
             let term = Self.query(url, "req")
             let page = host == "libgen.li" && term.contains("middlemarch")
                 ? FixtureData.libgenMiddlemarch
                 : FixtureData.libgenEmpty
             return FixtureResponse(status: 200, type: "text/html; charset=utf-8", body: page)
         case "gutendex.com":
+            switch Self.outcome {
+            case "timeout": throw TransportError.timedOut
+            case "unreachable": throw TransportError.unreachable("Test catalog offline")
+            case "blocked": return FixtureResponse(status: 403, type: "text/html", body: Data())
+            default: break
+            }
             return FixtureResponse(status: 200, type: "application/json", body: FixtureData.gutendexEmpty)
         case "api.crossref.org":
             guard path == "/works" else { return FixtureResponse(status: 404, type: "text/plain", body: Data()) }
@@ -76,7 +93,7 @@ private final class FixtureResponse: HTTPResponse {
 }
 
 /// Simulated download: Preparing… for 0.6 s, then 0 → 100 % over ~10 s, then a small valid EPUB/PDF in Documents.
-/// Slow on purpose: XCUITest waits for the app to idle between steps, so a short transfer is over before it looks.
+/// Slow on purpose so UI-test screenshots can catch the progress; the opt-in first-step pause also guards the toast.
 @MainActor
 final class FixtureDownloader {
     func run(_ work: Work, center: DownloadCenter) {
@@ -91,6 +108,9 @@ final class FixtureDownloader {
                 for step in 1...steps {
                     try await Task.sleep(nanoseconds: 250_000_000)
                     center.progressed(work.id, DownloadProgress(written: total * step / steps, expected: total))
+                    if step == 1 && ProcessInfo.processInfo.arguments.contains("-MinervaFixturePause") {
+                        try await Task.sleep(nanoseconds: 8_000_000_000)
+                    }
                 }
                 let data = epub ? FixtureFiles.epub(for: work) : FixtureFiles.pdf(for: work)
                 center.finished(work.id, try DownloadFiles.write(data, as: filename))
@@ -106,6 +126,9 @@ final class FixtureDownloader {
 private enum FixtureData {
     /// Same table shape as the live libgen.li search page (Tests/MinervaCoreTests/Fixtures/libgen-middlemarch.html).
     static let libgenMiddlemarch = Data(libgenPage(rows: [
+        libgenRow(id: 98_120_014, edition: 141_301_052, md5: "37284a8a7ef44087c37812278f8ca4bf",
+                  title: "Middlemarch", series: "Annotated", author: " middlemarch ",
+                  publisher: "Test Edition", year: "2000", pages: "800", size: "1 MB", ext: "epub"),
         libgenRow(id: 97_310_442, edition: 140_882_115, md5: "c088e97590e1cc9fab0a1eb810aacf37",
                   title: "Middlemarch", series: "Penguin Classics", author: "George Eliot",
                   publisher: "Penguin Classics", year: "2003", pages: "880", size: "1 MB", ext: "epub"),

@@ -78,8 +78,13 @@ struct ResultCard: View {
         return detail.isEmpty || ext.isEmpty ? detail + ext : detail + Strings.metaSeparator + ext
     }
 
+    private var creator: String? {
+        let value = work.creator.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty, value.localizedCaseInsensitiveCompare(title) != .orderedSame else { return nil }
+        return value
+    }
+
     var body: some View {
-        let creator = work.creator.trimmingCharacters(in: .whitespacesAndNewlines)
         let meta = self.meta
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
@@ -89,15 +94,16 @@ struct ResultCard: View {
                 .lineLimit(3)
                 .truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if !creator.isEmpty {
+            if let creator {
                 Text(creator)
+                    .padding(.top, Metrics.cardLineGap)
                     .font(Typography.cardBody)
                     .foregroundColor(Palette.inkSecondary)
                     .lineSpacing(Typography.extraLeading(size: 13, multiplier: 1.1))
                     .lineLimit(2)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, Metrics.cardLineGap)
+                    .accessibilityIdentifier("resultAuthor")
             }
             HStack(spacing: Metrics.smallGap) {
                 if meta.isEmpty {
