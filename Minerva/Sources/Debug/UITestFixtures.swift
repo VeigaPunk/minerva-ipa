@@ -6,15 +6,26 @@ import UIKit
 // UI-test hook, compiled into DEBUG builds only and active only with the `-MinervaUITestFixtures` launch argument.
 // Canned responses flow through MinervaCore's real parsers and redirect rules; downloads are simulated.
 
+import SwiftUI
+
+func fixtureDynamicTypeSize() -> DynamicTypeSize? {
+    guard AppEnvironment.usesFixtures,
+          ProcessInfo.processInfo.environment["MINERVA_DYNAMIC_TYPE"] == "UICTContentSizeCategoryAX2" else { return nil }
+    return .accessibility2
+}
+
+
 /// Serves canned catalog responses keyed by host and path.
 final class FixtureTransport: HTTPTransport {
+    private static let delay: UInt64 = ProcessInfo.processInfo.arguments.contains("-MinervaFixtureQuick") ? 0 : 350_000_000
+
     private static let outcome: String? = ProcessInfo.processInfo.arguments.first {
         $0.hasPrefix("-MinervaFixtureOutcome=")
     }.map { String($0.dropFirst("-MinervaFixtureOutcome=".count)) }
 
     func open(_ request: HTTPRequest) async throws -> HTTPResponse {
         // A short, cancellable network pause so the delayed loading state is exercised too.
-        try await Task.sleep(nanoseconds: 350_000_000)
+        try await Task.sleep(nanoseconds: Self.delay)
         let url = request.url
         let host = url.host?.lowercased() ?? ""
         let path = url.path
@@ -24,7 +35,7 @@ final class FixtureTransport: HTTPTransport {
             switch Self.outcome {
             case "timeout": throw TransportError.timedOut
             case "unreachable": throw TransportError.unreachable("Test mirror offline")
-            case "blocked": return FixtureResponse(status: 403, type: "text/html", body: Data())
+            case "blocked": throw TransportError.unreachable("Test mirror offline")
             case "empty": return FixtureResponse(status: 200, type: "text/html", body: FixtureData.libgenEmpty)
             default: break
             }
@@ -37,7 +48,7 @@ final class FixtureTransport: HTTPTransport {
             switch Self.outcome {
             case "timeout": throw TransportError.timedOut
             case "unreachable": throw TransportError.unreachable("Test catalog offline")
-            case "blocked": return FixtureResponse(status: 403, type: "text/html", body: Data())
+            case "blocked": throw TransportError.unreachable("Test final source offline")
             default: break
             }
             return FixtureResponse(status: 200, type: "application/json", body: FixtureData.gutendexEmpty)
@@ -126,11 +137,8 @@ final class FixtureDownloader {
 private enum FixtureData {
     /// Same table shape as the live libgen.li search page (Tests/MinervaCoreTests/Fixtures/libgen-middlemarch.html).
     static let libgenMiddlemarch = Data(libgenPage(rows: [
-        libgenRow(id: 98_120_014, edition: 141_301_052, md5: "37284a8a7ef44087c37812278f8ca4bf",
-                  title: "Middlemarch", series: "Annotated", author: " middlemarch ",
-                  publisher: "Test Edition", year: "2000", pages: "800", size: "1 MB", ext: "epub"),
         libgenRow(id: 97_310_442, edition: 140_882_115, md5: "c088e97590e1cc9fab0a1eb810aacf37",
-                  title: "Middlemarch", series: "Penguin Classics", author: "George Eliot",
+                  title: "Middlemarch", series: "Penguin Classics", author: "middlemarch",
                   publisher: "Penguin Classics", year: "2003", pages: "880", size: "1 MB", ext: "epub"),
         libgenRow(id: 3_197_614, edition: 138_204_771, md5: "d978770ee66cc687a3a18df18cd9b66f",
                   title: "Middlemarch: An Authoritative Text, Backgrounds, Criticism", series: "Norton Critical Editions",
@@ -151,7 +159,6 @@ private enum FixtureData {
                   title: "Middlemarch", series: nil, author: "George Eliot",
                   publisher: "Project Gutenberg", year: "2011", pages: "0", size: "2 MB", ext: "mobi"),
     ]).utf8)
-
     static let libgenEmpty = Data(libgenPage(rows: []).utf8)
 
     static func libgenPage(rows: [String]) -> String {

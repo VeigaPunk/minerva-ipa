@@ -101,7 +101,7 @@ struct SearchBar: View {
             .accessibilityIdentifier("searchButton")
             .accessibilityLabel(Strings.searchAction)
         }
-        .frame(height: Metrics.searchHeight)
+        .frame(minHeight: Metrics.searchHeight)
         .background(
             RoundedRectangle(cornerRadius: Metrics.fieldRadius, style: .continuous)
                 .fill(Palette.canvas)

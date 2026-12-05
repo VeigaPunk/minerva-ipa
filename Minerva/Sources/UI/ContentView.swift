@@ -27,6 +27,11 @@ struct ContentView: View {
         }
         .tint(Palette.accent)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        #if DEBUG
+        .transformEnvironment(\.dynamicTypeSize) { size in
+            if let fixtureSize = fixtureDynamicTypeSize() { size = fixtureSize }
+        }
+        #endif
     }
 
     private func column(metrics: Metrics, compact: Bool) -> some View {

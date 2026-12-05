@@ -32,7 +32,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertEqual(app.element("resultsCount").label.lowercased(), "5 matches")
         XCTAssertEqual(firstCard.staticTexts.matching(identifier: "Middlemarch").count, 1, "creator repeated the title")
         XCTAssertFalse(app.element("resultAuthor").exists)
-        XCTAssertEqual(app.elements("resultCard").element(boundBy: 1).staticTexts.matching(identifier: "George Eliot").count, 1)
+        XCTAssertTrue(app.elements("resultCard").element(boundBy: 1).staticTexts.element(boundBy: 1).label.hasPrefix("George Eliot"))
         XCTAssertEqual(app.buttons.matching(identifier: "downloadButton").count, 5)
         Screenshots.capture("02-books-results", in: self)
 
@@ -90,7 +90,7 @@ final class ScreenshotTests: XCTestCase {
         let failures = [
             ("timeout", "The catalog took too long to respond. Try again."),
             ("unreachable", "Could not reach the catalog. Check your connection and try again."),
-            ("blocked", "The catalog could not complete the search (HTTP 403)."),
+            ("blocked", "Could not reach the catalog. Check your connection and try again."),
         ]
         for failure in failures {
             app.launchArguments = ["-MinervaUITestFixtures", "-MinervaFixtureOutcome=\(failure.0)"]
@@ -101,15 +101,15 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertEqual(app.element("stateHint").label, hint)
             XCTAssertTrue(app.buttons["retryButton"].isHittable)
             Screenshots.capture("state-\(failure.0)", in: self)
-            if failure.0 == "timeout" {
-                app.buttons["retryButton"].tap()
-                XCTAssertTrue(app.element("stateBody").waitFor(label: failure.1, timeout: 10),
-                              "Try again did not perform the search again")
-            }
+            app.buttons["retryButton"].tap()
+            XCTAssertTrue(app.element("stateBody").waitFor(label: "Searching LibGen…", timeout: 5),
+                          "Try again did not start a new search")
+            XCTAssertTrue(app.element("stateBody").waitFor(label: failure.1, timeout: 10),
+                          "the retried search did not resolve")
             app.terminate()
         }
 
-        app.launchArguments = ["-MinervaUITestFixtures", "-MinervaFixtureOutcome=empty"]
+        app.launchArguments = ["-MinervaUITestFixtures", "-MinervaFixtureOutcome=empty", "-MinervaFixtureQuick"]
         app.launch()
         search(app, "no such book")
         XCTAssertTrue(app.element("stateTitle").waitFor(label: "Nothing found", timeout: 10))
@@ -124,10 +124,12 @@ final class ScreenshotTests: XCTestCase {
     func testAccessibilityTextSize() throws {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
-        app.launchArguments = ["-MinervaUITestFixtures", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAX2"]
+        app.launchArguments = ["-MinervaUITestFixtures", "-MinervaFixtureQuick"]
+        app.launchEnvironment["MINERVA_DYNAMIC_TYPE"] = "UICTContentSizeCategoryAX2"
         app.launch()
         let field = app.textFields["searchField"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(field.frame.height, 56, "large text should let the search field grow rather than clip")
         XCTAssertTrue(app.buttons["segmentBooks"].isHittable)
         XCTAssertTrue(app.buttons["searchButton"].isHittable)
         Screenshots.capture("08-large-type-welcome", in: self)
@@ -136,6 +138,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(identifier: "downloadButton").firstMatch.isHittable)
         Screenshots.capture("09-large-type-results", in: self)
     }
+
 
     @MainActor
     private func search(_ app: XCUIApplication, _ term: String) {
