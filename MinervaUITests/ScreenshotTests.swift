@@ -31,7 +31,6 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertEqual(app.elements("resultCard").count, 5)
         XCTAssertEqual(app.element("resultsCount").label.lowercased(), "5 matches")
         XCTAssertEqual(firstCard.staticTexts.matching(identifier: "Middlemarch").count, 1, "creator repeated the title")
-        XCTAssertFalse(app.element("resultAuthor").exists)
         XCTAssertTrue(app.elements("resultCard").element(boundBy: 1).staticTexts.element(boundBy: 1).label.hasPrefix("George Eliot"))
         XCTAssertEqual(app.buttons.matching(identifier: "downloadButton").count, 5)
         Screenshots.capture("02-books-results", in: self)

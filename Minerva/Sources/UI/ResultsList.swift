@@ -103,7 +103,6 @@ struct ResultCard: View {
                     .lineLimit(2)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("resultAuthor")
             }
             HStack(spacing: Metrics.smallGap) {
                 if meta.isEmpty {

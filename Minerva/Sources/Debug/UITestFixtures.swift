@@ -18,14 +18,23 @@ func fixtureDynamicTypeSize() -> DynamicTypeSize? {
 /// Serves canned catalog responses keyed by host and path.
 final class FixtureTransport: HTTPTransport {
     private static let delay: UInt64 = ProcessInfo.processInfo.arguments.contains("-MinervaFixtureQuick") ? 0 : 350_000_000
+    private static let requestCount = NSLock()
+    private static var requestSerial = 0
 
     private static let outcome: String? = ProcessInfo.processInfo.arguments.first {
         $0.hasPrefix("-MinervaFixtureOutcome=")
     }.map { String($0.dropFirst("-MinervaFixtureOutcome=".count)) }
 
     func open(_ request: HTTPRequest) async throws -> HTTPResponse {
-        // A short, cancellable network pause so the delayed loading state is exercised too.
-        try await Task.sleep(nanoseconds: Self.delay)
+        let retry: Bool = {
+            Self.requestCount.lock()
+            defer { Self.requestCount.unlock() }
+            Self.requestSerial += 1
+            return Self.outcome != nil && Self.requestSerial > 4
+        }()
+        // Keep the actual loading panel long enough for XCTest to observe a repeated failure.
+        let delay = Self.delay + (retry ? 2_000_000_000 : 0)
+        try await Task.sleep(nanoseconds: delay)
         let url = request.url
         let host = url.host?.lowercased() ?? ""
         let path = url.path
