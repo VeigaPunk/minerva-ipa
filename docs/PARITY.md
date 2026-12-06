@@ -105,3 +105,38 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 - Not verified: installation on a physical device. The build host has no macOS and no iOS device.
 - Not verified: actual iPad hardware, VoiceOver interaction, or keyboard navigation. CI's simulator is iPhone 17;
   the 600 pt content-width cap and explicit iPad Share source are implemented, not a claim of an iPad simulator run.
+
+### Published IPA in the iOS Simulator (`ipa-smoke`)
+
+`.github/workflows/ipa-smoke.yml` runs on every published release and on demand (`gh workflow run ipa-smoke.yml -f
+tag=<tag>`; no tag = the latest release). It downloads the `.ipa` asset over its public URL, fails unless its sha256
+equals the release asset digest, runs `scripts/verify-ipa.sh`, and turns the device binary into a Simulator app without
+rebuilding it (`scripts/ipa-to-simulator.sh`): `LC_BUILD_VERSION` platform iOS → iOS Simulator (same minos and SDK),
+bundle id `com.minervaapk.releasesmoke`, `application-identifier` added in the `__TEXT,__entitlements` /
+`__ents_der` sections the Simulator reads (`scripts/macho-sim-entitlements.py`; the same value Xcode links into its own
+simulator build, `FAKETEAMID.<bundle id>`; without it nsurlsessiond refuses the background download session), ad-hoc
+signature. The machine code is the published code. It installs that app with `simctl`, launches it, and drives it with
+`MinervaUITests/ReleaseSmokeTests` (no launch arguments, no fixtures, live catalogs). Artifacts: screenshots, the
+app's console log, `documents.txt` and `summary.json` (tag, asset sha256, what was changed in the binary, each step's
+status).
+
+Steps: 1 cold launch to the welcome screen (title, tagline, Books/Papers switch, search bar; OLED black and the owl
+medallion checked on screenshot pixels, JetBrains Mono by eye); 2 Books `middlemarch` from the live catalog, download,
+progress, Share; 3 Papers DOI `10.1038/nature14539`, download, Share; 4 every file in the app's Documents folder is a
+real EPUB/PDF by its bytes; 5 a nonsense Books search ends in "Nothing found" with its guidance (up to two Try again
+taps when Gutendex times out); 6 the system share sheet opens from a finished card and closes; 7 terminate and
+relaunch shows the welcome screen with an empty field, then landscape and back. Steps 1, 5 and 7 always gate; 2, 3 and
+6 count as "blocked by network", not failed, only when the app shows its own catalog or mirror failure message.
+
+Run [47589547030](https://github.com/VeigaPunk/minerva-ipa/actions/runs/47589547030) on `v0.1.1-proto`
+(`minerva.ipa`, sha256 `e0ea281a8eda21bbf1aff7533427e29cda092cbb78ff804562f8db08f69957d5`, iPhone 17, iOS 26.5
+Simulator): every step passed. LibGen answered 18 matches; *Middlemarch, studio di vita provinciale* (LibGen · 1994 ·
+EPUB) went Preparing… → 0–97 % → Share in 32 s; *Deep learning* (LeCun, Bengio, Hinton; Sci-Hub · 2015 · PDF)
+finished at once. Documents held a 756 KB EPUB and a 2.1 MB, 9-page PDF. The empty search hit "The catalog took too
+long to respond" twice (Gutendex) before "Nothing found". The first run, without the entitlement sections, launched
+and searched but every download failed with "Download didn’t finish" (nsurlsessiond, NSCocoaErrorDomain 4097).
+
+What it does not prove: the Simulator is not a device. The binary launches, renders, searches and downloads on iOS,
+but a sideloader's signature (AltStore / SideStore / Sideloadly), device-only behaviour and real-device networking are
+not exercised, and the entitlement the Simulator reads is supplied by the check, the way a sideloader would sign it.
+iPad and other iOS versions are not covered.
