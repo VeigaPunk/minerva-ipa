@@ -6,7 +6,7 @@ Minerva for iOS is a native SwiftUI port of [Minerva](https://github.com/VeigaPu
 Same sources, same search, same OLED-black JetBrains Mono interface. No account, no tracking, no saved search history.
 iOS 16 or later.
 
-## Get the app
+## Get the app: [download minerva.ipa](https://github.com/VeigaPunk/minerva-ipa/releases/latest/download/minerva.ipa)
 
 > [!IMPORTANT]
 > **[Download minerva.ipa](https://github.com/VeigaPunk/minerva-ipa/releases/latest/download/minerva.ipa)**.
