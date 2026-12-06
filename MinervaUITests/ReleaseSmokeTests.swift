@@ -205,8 +205,19 @@ final class ReleaseSmokeTests: XCTestCase {
     private func emptyResult(_ app: XCUIApplication) {
         let step = SmokeStep(5, "books: nonsense search shows the empty-result message")
         search(app, segment: "segmentBooks", query: Self.nonsenseQuery)
+        // An empty Books answer needs every LibGen mirror and then Gutendex to answer; Gutendex is often slow, so the
+        // app's own error state gets up to two Try again taps before the step is judged.
         let started = Date()
-        let outcome = waitForOutcome(app, timeout: 180)
+        var outcome = waitForOutcome(app, timeout: 180)
+        var errors: [String] = []
+        while case .state(let title, let body, _) = outcome, title == Self.errorTitle, errors.count < 2,
+              app.buttons["retryButton"].exists {
+            errors.append(body)
+            Screenshots.capture("5-empty-result-error-\(errors.count)", in: self)
+            app.buttons["retryButton"].tap()
+            outcome = waitForOutcome(app, timeout: 180)
+        }
+        if !errors.isEmpty { step.note("errors_before_retry", errors) }
         step.note("seconds_to_answer", Int(Date().timeIntervalSince(started)))
         Screenshots.capture("5-empty-result", in: self)
         switch outcome {
@@ -403,7 +414,9 @@ final class ReleaseSmokeTests: XCTestCase {
         let toast = app.element("toast")
         var seen: [String] = []
         var toasts: [String] = []
+        let neutralToasts: Set<String> = ["Preparing download…", "Download started · Files › Minerva"]
         var busySeen = false
+        var failureToastSeen = false
         let started = Date()
         let deadline = started.addingTimeInterval(300)
         while Date() < deadline {
@@ -414,8 +427,10 @@ final class ReleaseSmokeTests: XCTestCase {
                 Screenshots.capture("\(shot)-share", in: self)
                 return .finished
             }
-            if toast.exists, !toasts.contains(toast.label) {
-                toasts.append(toast.label)
+            if toast.exists {
+                let label = toast.label
+                if !toasts.contains(label) { toasts.append(label) }
+                if !neutralToasts.contains(label) { failureToastSeen = true }
             }
             if preparing.exists {
                 if !seen.contains("Preparing…") {
@@ -430,10 +445,12 @@ final class ReleaseSmokeTests: XCTestCase {
                 }
                 if seen.last != "progress \(value)" { seen.append("progress \(value)") }
                 busySeen = true
-            } else if busySeen && button.exists {
+            } else if (busySeen || failureToastSeen) && button.exists {
                 // Back to "Download again": the failure is in the long toast that is showing now.
-                let message = toast.waitForExistence(timeout: 3) ? toast.label : (toasts.last ?? "no toast seen")
-                if !toasts.contains(message) { toasts.append(message) }
+                if !failureToastSeen, toast.waitForExistence(timeout: 3), !toasts.contains(toast.label) {
+                    toasts.append(toast.label)
+                }
+                let message = toasts.last(where: { !neutralToasts.contains($0) }) ?? "no failure toast seen"
                 step.note("download_\(index + 1)_states", seen + ["Download again"])
                 step.note("download_\(index + 1)_toasts", toasts)
                 Screenshots.capture("\(shot)-download-failed", in: self)

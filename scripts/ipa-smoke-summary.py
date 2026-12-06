@@ -3,7 +3,7 @@
 
     scripts/ipa-smoke-summary.py <out-dir> <documents-dir-or-empty>
 
-Reads from <out-dir>: steps.json (written by MinervaUITests/ReleaseSmokeTests), retarget.json
+Reads from <out-dir>: screenshots/steps.json (written by MinervaUITests/ReleaseSmokeTests), retarget.json
 (scripts/ipa-to-simulator.sh). Reads from the environment: TAG, ASSET_NAME, ASSET_URL, ASSET_SHA256,
 ASSET_DIGEST, LAUNCH_OK, TEST_EXIT, RUN_URL. Adds step 4 (the files the downloads left in the app's
 Documents folder must really be EPUB/PDF, checked by magic bytes) and exits 1 unless the app launched, the
@@ -45,7 +45,7 @@ def kind(path):
     return "unknown"
 
 
-steps = {s["id"]: s for s in (load("steps.json") or {}).get("steps", [])}
+steps = {s["id"]: s for s in (load(os.path.join("screenshots", "steps.json")) or {}).get("steps", [])}
 retarget = load("retarget.json") or {}
 
 # Step 4: files on disk.

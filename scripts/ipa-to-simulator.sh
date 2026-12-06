@@ -11,8 +11,14 @@
 #   2. Info.plist: CFBundleIdentifier becomes <new-bundle-id> (so `xcodebuild test`, which installs the scheme's
 #      Debug app as com.minervaapk, cannot overwrite it; sideloaders rewrite the id the same way),
 #      CFBundleSupportedPlatforms becomes iPhoneSimulator and DTPlatformName iphonesimulator;
-#   3. the old seal is dropped and the bundle is ad-hoc signed (`codesign --sign -`), nested code first, with no
-#      entitlements.
+#   3. the main executable gets the entitlement sections the Simulator reads instead of a signature
+#      (`__TEXT,__entitlements` / `__TEXT,__ents_der`, as Xcode links into every simulator app) holding only
+#      `application-identifier` = FAKETEAMID.<new-bundle-id>, Xcode's value for a team-less simulator build. Without
+#      it the Simulator's nsurlsessiond refuses the app's background download session (NSCocoaErrorDomain 4097).
+#      A sideloader signs the same entitlement into its device signature. Code untouched
+#      (scripts/macho-sim-entitlements.py);
+#   4. the old seal is dropped and the bundle is ad-hoc signed (`codesign --sign -`), nested code first, with no
+#      entitlements in the signature.
 # Writes <work-dir>/Payload/Minerva.app and <work-dir>/retarget.json (every change, hashes before and after) and
 # prints the app path as its last line.
 set -euo pipefail
@@ -90,6 +96,21 @@ plutil -replace DTPlatformName -string iphonesimulator "$plist"
 plutil -lint "$plist"
 echo "Info.plist: CFBundleIdentifier $old_id -> $new_id, CFBundleSupportedPlatforms $old_platforms -> [\"iPhoneSimulator\"]"
 
+app_identifier="FAKETEAMID.$new_id"
+cat >"$work/sim-entitlements.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>application-identifier</key>
+	<string>$app_identifier</string>
+</dict>
+</plist>
+PLIST
+plutil -lint "$work/sim-entitlements.plist"
+derq query -f xml -i "$work/sim-entitlements.plist" -o "$work/sim-entitlements.der" --raw
+python3 "$(dirname "$0")/macho-sim-entitlements.py" "$app/$exe" "$work/sim-entitlements.plist" "$work/sim-entitlements.der"
+
 # A sideloader drops the old seal and any profile, then signs nested code before its container.
 find "$app" -name _CodeSignature -type d -prune -exec rm -rf {} +
 find "$app" -name embedded.mobileprovision -type f -delete
@@ -124,7 +145,9 @@ json.dump({
     "machos": machos,
     "changes": [
         "LC_BUILD_VERSION platform IOS -> IOSSIMULATOR (minos and sdk kept) on every Mach-O",
-        "code signature removed, then ad-hoc signed (codesign --sign -), no entitlements",
+        "main executable: __TEXT,__entitlements and __TEXT,__ents_der added with only application-identifier = "
+        "FAKETEAMID." + new_id + " (the Simulator's entitlement source; code untouched)",
+        "code signature removed, then ad-hoc signed (codesign --sign -), no entitlements in the signature",
         "Info.plist CFBundleIdentifier, CFBundleSupportedPlatforms, DTPlatformName",
     ],
 }, open(dest, "w"), indent=2)

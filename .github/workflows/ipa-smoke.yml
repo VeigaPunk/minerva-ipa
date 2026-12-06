@@ -164,6 +164,28 @@ jobs:
             CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= \
             build-for-testing
 
+      # For comparison with the retarget: the entitlements Xcode links into its own simulator build of this app.
+      - name: Simulator entitlements of the Debug build (reference, non-gating)
+        continue-on-error: true
+        run: |
+          python3 - build/dd-sim/Build/Products/Debug-iphonesimulator/Minerva.app/Minerva <<'PY'
+          import struct, sys
+          data = open(sys.argv[1], "rb").read()
+          ncmds = struct.unpack_from("<I", data, 16)[0]
+          off = 32
+          for _ in range(ncmds):
+              cmd, size = struct.unpack_from("<II", data, off)
+              if cmd == 0x19:
+                  nsects = struct.unpack_from("<I", data, off + 64)[0]
+                  for i in range(nsects):
+                      s = off + 72 + 80 * i
+                      name = data[s:s + 16].rstrip(b"\0").decode()
+                      if name == "__entitlements":
+                          _, _, addr, length, foff = struct.unpack_from("<16s16sQQI", data, s)
+                          print(data[foff:foff + length].decode())
+              off += size
+          PY
+
       - name: Install and launch the retargeted release app
         id: launch
         env:
@@ -172,8 +194,10 @@ jobs:
         run: |
           mkdir -p "$OUT/screenshots"
           # The app's console for the whole run (launch check and UI test).
-          nohup xcrun simctl spawn "$UDID" log stream --level debug --style compact \
-            --predicate 'process == "Minerva"' >"$OUT/app-console.log" 2>&1 &
+          # Without the per-key defaults lookups and XCTest's own accessibility chatter, which run to gigabytes.
+          nohup xcrun simctl spawn "$UDID" log stream --level info --style compact \
+            --predicate 'process == "Minerva" AND NOT (subsystem IN {"com.apple.defaults", "com.apple.dt.xctest", "com.apple.CFBundle"})' \
+            >"$OUT/app-console.log" 2>&1 &
           echo $! >build/release/log-stream.pid
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl listapps "$UDID" | plutil -convert json -o - - |
