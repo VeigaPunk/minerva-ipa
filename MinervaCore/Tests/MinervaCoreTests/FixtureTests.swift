@@ -127,6 +127,7 @@ final class FixtureTests: XCTestCase {
             switch request.url.host {
             case "sci.bban.top": return Reply(404)
             case "export.arxiv.org": return Reply(200, "<feed xmlns='http://www.w3.org/2005/Atom'/>")
+            case "www.nature.com": return Reply(206, "%PDF-1.4\n")
             default: return Reply(200, String(decoding: paper, as: UTF8.self))
             }
         }
@@ -136,7 +137,8 @@ final class FixtureTests: XCTestCase {
                              creator: "Heather A. Piwowar, R. Day, D. Fridsma", detail: "2007",
                              downloadUrl: "https://www.nature.com/articles/npre.2007.361.1.pdf", fileExtension: "pdf")], works)
         XCTAssertEqual("https://api.semanticscholar.org/graph/v1/paper/DOI:10.1371/journal.pone.0000308"
-                       + "?fields=paperId,title,authors.name,year,externalIds,openAccessPdf", transport.urls.last)
+                       + "?fields=paperId,title,authors.name,year,externalIds,openAccessPdf", transport.urls.dropLast().last)
+        XCTAssertEqual("https://www.nature.com/articles/npre.2007.361.1.pdf", transport.urls.last, "the link is checked")
     }
 
     func testGutendexIsTheLastBooksFallback() async throws {

@@ -12,6 +12,7 @@ enum Strings {
     static let searchHintBooks = "Title or author"
     static let searchHintPapers = "Topic, arXiv ID or DOI"
     static let searchAction = "Search"
+    static let clearAction = "Clear search"
     static let sourceBooks = "LibGen first · Project Gutenberg fallback."
     static let sourcePapers = "Sci-Hub for DOIs · arXiv for topics."
     static let emptyQuery = "Type a title, author or topic first."
@@ -48,14 +49,16 @@ enum Strings {
     static let download = "Download"
     static let downloadPreparing = "Preparing download…"
     static let downloadStarted = "Download started · Files › Minerva"
-    static let downloadAgain = "Download again"
     static let preparing = "Preparing…"
-    static let share = "Share"
+    static let open = "Open"
+    /// iOS shows a PDF itself; an EPUB needs a reading app, chosen in the system sheet.
+    static let openIn = "Open in…"
+    static let openDownloads = "Open Downloads"
 
     @MainActor
     static var howBody: String {
         let device = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
-        return "Search, choose a result, then find it in Files › On My \(device) › Minerva."
+        return "Search, download a result, then open it here or from Files › On My \(device) › Minerva."
     }
 
     static func emptyBody(_ category: CatalogCategory, _ query: String) -> String {
@@ -66,6 +69,10 @@ enum Strings {
 
     static func resultsCount(_ count: Int) -> String {
         count == 1 ? "\(count) match" : "\(count) matches"
+    }
+
+    static func downloadRetryDescription(_ title: String) -> String {
+        "Try downloading \(title) again"
     }
 
     static func downloadDescription(_ title: String) -> String {

@@ -86,19 +86,25 @@ struct StatePanel: View {
                     .padding(.top, Metrics.stateGap)
             }
             if state == .error {
-                Button(action: onRetry) {
-                    TonalPill(horizontalPadding: Metrics.retryPadding) {
-                        Text(Strings.retry)
-                            .font(Typography.button)
-                            .foregroundColor(Palette.ink)
-                            .lineLimit(1)
-                    }
-                }
-                .buttonStyle(PillButtonStyle())
-                .accessibilityIdentifier("retryButton")
-                .padding(.top, Metrics.smallGap)
+                action(Strings.retry, id: "retryButton", onRetry)
+            } else if state == .welcome {
+                action(Strings.openDownloads, id: "openDownloads", DownloadFiles.showInFiles)
             }
         }
+    }
+
+    private func action(_ label: String, id: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            TonalPill(horizontalPadding: Metrics.retryPadding) {
+                Text(label)
+                    .font(Typography.button)
+                    .foregroundColor(Palette.ink)
+                    .lineLimit(1)
+            }
+        }
+        .buttonStyle(PillButtonStyle())
+        .accessibilityIdentifier(id)
+        .padding(.top, Metrics.smallGap)
     }
 
     /// Android marks the state column as a polite live region; VoiceOver gets the same news as an announcement.

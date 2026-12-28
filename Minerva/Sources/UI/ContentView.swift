@@ -1,4 +1,5 @@
 import MinervaCore
+import QuickLook
 import SwiftUI
 
 /// The single screen: brand, category track, search bar, helper, how-it-works, then results or a state panel.
@@ -6,6 +7,7 @@ struct ContentView: View {
     @EnvironmentObject private var model: SearchModel
     @FocusState private var fieldFocused: Bool
     @State private var sharing: SharedFile?
+    @State private var reading: URL?
 
     var body: some View {
         GeometryReader { proxy in
@@ -25,6 +27,7 @@ struct ContentView: View {
             ShareSheet(url: file.url)
                 .ignoresSafeArea()
         }
+        .quickLookPreview($reading)
         .tint(Palette.accent)
         .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         #if DEBUG
@@ -77,7 +80,8 @@ struct ContentView: View {
     @ViewBuilder
     private func bodyArea(metrics: Metrics, compact: Bool) -> some View {
         if model.state == .results {
-            ResultsList(works: model.works, onShare: { url in sharing = SharedFile(url: url) })
+            ResultsList(works: model.works, onRead: { url in reading = url },
+                        onShare: { url in sharing = SharedFile(url: url) })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             StatePanel(

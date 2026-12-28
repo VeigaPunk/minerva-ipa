@@ -7,7 +7,7 @@ public final class CatalogRepository: Sendable {
     static let noOpenPdf = "No open-access PDF was found for this DOI."
     static let responseLimit = 2 * 1024 * 1024
     private static let paperLimit = 8
-    public static let appAgent = "MinervaIPA/0.1.1 (+https://github.com/VeigaPunk/minerva-app)"
+    public static let appAgent = "MinervaIPA/1.3.0 (+https://github.com/VeigaPunk/minerva-app)"
     /// Byte-identical to the APK's BROWSER_AGENT.
     public static let browserAgent = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 "
         + "(KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
@@ -120,7 +120,10 @@ public final class CatalogRepository: Sendable {
             var works = try await fetch(CatalogUrls.papers(term, doi), .arxiv, ArxivFeed.read)
             if works.isEmpty {
                 works = try await fetch(try CatalogUrls.semanticScholar(doi), .semanticScholar, CatalogJson.semanticScholar)
-                if works.isEmpty { throw SearchError(message: CatalogRepository.noOpenPdf) }
+                // Semantic Scholar's open-access link can be a publisher landing page, not a PDF.
+                guard let work = works.first, try await servesPdf(work.downloadUrl) else {
+                    throw SearchError(message: CatalogRepository.noOpenPdf)
+                }
             }
             return works
         }
@@ -197,6 +200,33 @@ public final class CatalogRepository: Sendable {
                 }
                 guard status == 200 || status == 206, let type = response.contentType else { return false }
                 return JavaString.startsWith(JavaString.trim(type).lowercased(), "application/pdf")
+            }
+        } catch {
+            try rethrowIfCancelled(error)
+        }
+        return false
+    }
+
+    /// Port of `PdfProbe`: whether a link really serves a PDF, before anything is saved under a .pdf name. A ranged
+    /// GET reads at most a kilobyte, where PDF readers accept the header; HTTPS redirects are followed as the
+    /// download would. Provider failures are "no"; cancellation is rethrown.
+    func servesPdf(_ link: String) async throws -> Bool {
+        do {
+            var uri = try JavaURI(link)
+            for _ in 0...5 {
+                try Task.checkCancellation()
+                guard let scheme = uri.scheme, JavaString.equalsIgnoreCase("https", scheme), uri.host != nil else { return false }
+                // The downloader sends the same agent, so the server answers the probe as it will the download.
+                let response = try await transport.open(
+                    uri, headers: ["Range": "bytes=0-1023", "User-Agent": CatalogRepository.browserAgent], timeout: 15)
+                defer { response.close() }
+                if CatalogRepository.isRedirect(response.status) {
+                    guard let location = response.header("Location"), !location.isEmpty else { return false }
+                    uri = try uri.resolve(location)
+                    continue
+                }
+                guard response.status == 200 || response.status == 206 else { return false }
+                return try await response.head(limit: 1024).range(of: Data("%PDF-".utf8)) != nil
             }
         } catch {
             try rethrowIfCancelled(error)

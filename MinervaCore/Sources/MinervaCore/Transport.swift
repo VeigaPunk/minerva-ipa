@@ -25,8 +25,16 @@ public protocol HTTPResponse: AnyObject, Sendable {
     func header(_ name: String) -> String?
     /// Reads the whole body; throws `CatalogLimitError.tooLarge` as soon as more than `limit` bytes arrive.
     func body(limit: Int) async throws -> Data
+    /// The first `limit` bytes of the body, or all of it when it is shorter; the rest is not downloaded.
+    func head(limit: Int) async throws -> Data
     /// Cancels/disconnects; idempotent.
     func close()
+}
+
+extension HTTPResponse {
+    public func head(limit: Int) async throws -> Data {
+        try await body(limit: CatalogRepository.responseLimit).prefix(limit)
+    }
 }
 
 public protocol HTTPTransport: Sendable {

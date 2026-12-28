@@ -90,6 +90,22 @@ struct SearchBar: View {
                 .accessibilityIdentifier("searchField")
                 .accessibilityLabel(hint)
 
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                    focused.wrappedValue = true
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(Palette.inkSecondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(RippleButtonStyle(cornerRadius: Metrics.searchButtonRadius))
+                .accessibilityIdentifier("clearButton")
+                .accessibilityLabel(Strings.clearAction)
+            }
+
             Button(action: onSubmit) {
                 SearchGlyph()
                     .stroke(Palette.onAccent, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
