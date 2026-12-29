@@ -1,0 +1,9 @@
+{
+  "tag": "v1.3.0",
+  "title": "Minerva 1.3.0",
+  "file": "minerva.ipa",
+  "run": 52382848382,
+  "artifact": "minerva-ipa",
+  "sha256": "d063f48570d6a0d3b06a8f127ffb6b6586676797b7976caa21bd3029d2db6de8",
+  "notes": "## iPhone\n\n`minerva.ipa` is the iPhone and iPad version, for iOS 16.0 or later. Install it with SideStore, AltStore or Sideloadly, which sign it with your own Apple ID; with a free Apple ID it has to be refreshed every 7 days. It was tested on the iPhone simulator, not yet on a real iPhone.\n\nSHA-256: `d063f48570d6a0d3b06a8f127ffb6b6586676797b7976caa21bd3029d2db6de8`\n"
+}
