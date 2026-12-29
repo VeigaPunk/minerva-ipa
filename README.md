@@ -2,7 +2,7 @@
 
 **A small, quiet way to find something good to read — now on iPhone and iPad.**
 
-Minerva for iOS is a native SwiftUI port of [Minerva](https://github.com/VeigaPunk/minerva-app) v1.2 for Android.
+Minerva for iOS is a native SwiftUI port of [Minerva](https://github.com/VeigaPunk/minerva-app) v1.3 for Android.
 Same sources, same search, same OLED-black JetBrains Mono interface. No account, no tracking, no saved search history.
 iOS 16 or later.
 
@@ -32,7 +32,8 @@ needs a re-install.
 
 1. Type a book title, author, paper topic, arXiv ID, or DOI.
 2. Choose a result and tap **Download**.
-3. Find the file in **Files › On My iPhone › Minerva** (On My iPad on iPad), or share it straight to Books or another app.
+3. Tap **Open**: a PDF opens in Minerva, an EPUB in Books or another reading app. The file also stays in
+   **Files › On My iPhone › Minerva** (On My iPad on iPad); **Open Downloads** on the start screen goes there.
 
 **Books** come from LibGen first, with Project Gutenberg's public-domain collection as a fallback. **Papers** with a DOI
 are fetched from Sci-Hub first. Keyword paper searches resolve candidate DOIs through Crossref and then try Sci-Hub,

@@ -129,6 +129,20 @@ private final class URLSessionResponse: HTTPResponse, @unchecked Sendable {
         }
     }
 
+    func head(limit: Int) async throws -> Data {
+        defer { close() }
+        var data = Data()
+        do {
+            for try await byte in bytes {
+                data.append(byte)
+                if data.count == limit { break }
+            }
+            return data
+        } catch {
+            throw URLSessionTransport.map(error)
+        }
+    }
+
     func close() {
         bytes.task.cancel()
     }

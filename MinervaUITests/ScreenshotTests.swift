@@ -61,7 +61,9 @@ final class ScreenshotTests: XCTestCase {
         )
         XCTAssertEqual(XCTWaiter().wait(for: [dismissed], timeout: 5), .completed)
 
-        app.clear(field)
+        app.buttons["clearButton"].tap()
+        XCTAssertFalse(app.buttons["clearButton"].exists)
+        XCTAssertTrue(app.buttons["openDownloads"].waitForExistence(timeout: 5))
         XCTAssertTrue(title.waitFor(label: "What would you like to read?", timeout: 5))
         XCTAssertEqual(app.elements("resultCard").count, 0)
         field.typeText("attention is all you need")
@@ -73,6 +75,8 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertEqual(app.element("resultsCount").label.lowercased(), "4 matches")
         XCTAssertTrue(app.staticTexts["Sci-Hub · 2017 · PDF"].exists)
         Screenshots.capture("06-papers-results", in: self)
+        app.buttons.matching(identifier: "downloadButton").firstMatch.tap()
+        XCTAssertTrue(app.buttons["downloadOpen"].waitForExistence(timeout: 45), "a finished PDF offers Open")
 
         XCUIDevice.shared.orientation = .landscapeLeft
         Thread.sleep(forTimeInterval: 1.5)
@@ -176,7 +180,7 @@ extension XCUIApplication {
         descendants(matching: .any).matching(identifier: identifier)
     }
 
-    /// Puts the caret after the text, then deletes every character (the field has no clear button, like Android).
+    /// Empties the field with the keyboard.
     @MainActor
     func clear(_ field: XCUIElement) {
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()

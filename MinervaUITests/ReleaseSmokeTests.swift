@@ -47,7 +47,7 @@ final class ReleaseSmokeTests: XCTestCase {
         guard coldLaunch(app) else { return }
         let books = booksSearchAndDownload(app)
         let papers = papersSearchAndDownload(app)
-        shareSheet(app, papersCardFinished: papers, booksFinished: books)
+        shareSheet(app, booksFinished: books)
         emptyResult(app)
         relaunchAndRotate(app)
     }
@@ -113,7 +113,7 @@ final class ReleaseSmokeTests: XCTestCase {
 
     // MARK: - 2. Books
 
-    /// True when a book download finished (its card shows Share).
+    /// True when a book download finished (its card shows Open).
     @MainActor
     private func booksSearchAndDownload(_ app: XCUIApplication) -> Bool {
         let step = SmokeStep(2, "books: search \(Self.booksQuery), download one")
@@ -154,21 +154,19 @@ final class ReleaseSmokeTests: XCTestCase {
     // MARK: - 6. Share sheet (before 5: a new search replaces the finished card)
 
     @MainActor
-    private func shareSheet(_ app: XCUIApplication, papersCardFinished: Bool, booksFinished: Bool) {
+    private func shareSheet(_ app: XCUIApplication, booksFinished: Bool) {
         let step = SmokeStep(6, "share sheet opens from a finished card and closes")
-        if !papersCardFinished {
-            guard booksFinished else {
-                step.block("no download finished, so no card offers Share")
-                report.finish(step, in: self)
-                return
-            }
-            // The book's card keeps its finished state across searches; bring it back.
-            search(app, segment: "segmentBooks", query: Self.booksQuery)
-            guard case .results = waitForOutcome(app, timeout: 120) else {
-                step.block("the Books results did not come back to reach the finished card")
-                report.finish(step, in: self)
-                return
-            }
+        guard booksFinished else {
+            step.block("no book download finished, so no card opens the share sheet")
+            report.finish(step, in: self)
+            return
+        }
+        // The book's card keeps its finished state across searches; bring it back. A finished PDF opens in the app.
+        search(app, segment: "segmentBooks", query: Self.booksQuery)
+        guard case .results = waitForOutcome(app, timeout: 120) else {
+            step.block("the Books results did not come back to reach the finished card")
+            report.finish(step, in: self)
+            return
         }
         let share = app.buttons["downloadShare"].firstMatch
         guard share.waitForExistence(timeout: 10) else {
@@ -377,7 +375,7 @@ final class ReleaseSmokeTests: XCTestCase {
             let attempt = download(app, card: index, shot: index == 0 ? shot : "\(shot)-second", step: step)
             switch attempt {
             case .finished:
-                step.pass("download finished, card shows Share")
+                step.pass("download finished, card shows Open")
                 return true
             case .failed(let message):
                 failures.append(message)
@@ -410,7 +408,7 @@ final class ReleaseSmokeTests: XCTestCase {
 
         let preparing = card.descendants(matching: .any).matching(identifier: "downloadPreparing").firstMatch
         let progress = card.descendants(matching: .any).matching(identifier: "downloadProgress").firstMatch
-        let share = card.buttons["downloadShare"]
+        let share = card.buttons.matching(NSPredicate(format: "identifier IN {'downloadOpen', 'downloadShare'}")).firstMatch
         let toast = app.element("toast")
         var seen: [String] = []
         var toasts: [String] = []
@@ -422,7 +420,7 @@ final class ReleaseSmokeTests: XCTestCase {
         while Date() < deadline {
             if share.exists {
                 step.note("download_\(index + 1)_seconds", Int(Date().timeIntervalSince(started)))
-                step.note("download_\(index + 1)_states", seen + ["Share"])
+                step.note("download_\(index + 1)_states", seen + ["Open"])
                 step.note("download_\(index + 1)_toasts", toasts)
                 Screenshots.capture("\(shot)-share", in: self)
                 return .finished
@@ -446,12 +444,12 @@ final class ReleaseSmokeTests: XCTestCase {
                 if seen.last != "progress \(value)" { seen.append("progress \(value)") }
                 busySeen = true
             } else if (busySeen || failureToastSeen) && button.exists {
-                // Back to "Download again": the failure is in the long toast that is showing now.
+                // Back to "Try again": the failure is in the long toast that is showing now.
                 if !failureToastSeen, toast.waitForExistence(timeout: 3), !toasts.contains(toast.label) {
                     toasts.append(toast.label)
                 }
                 let message = toasts.last(where: { !neutralToasts.contains($0) }) ?? "no failure toast seen"
-                step.note("download_\(index + 1)_states", seen + ["Download again"])
+                step.note("download_\(index + 1)_states", seen + ["Try again"])
                 step.note("download_\(index + 1)_toasts", toasts)
                 Screenshots.capture("\(shot)-download-failed", in: self)
                 return .failed(message)
@@ -461,7 +459,7 @@ final class ReleaseSmokeTests: XCTestCase {
         step.note("download_\(index + 1)_states", seen)
         step.note("download_\(index + 1)_toasts", toasts)
         Screenshots.capture("\(shot)-download-timeout", in: self)
-        return .failed("no Share within 300 s")
+        return .failed("no Open within 300 s")
     }
 }
 

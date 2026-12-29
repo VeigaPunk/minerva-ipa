@@ -1,7 +1,7 @@
 # Parity with the Android release
 
-Reference: [`VeigaPunk/minerva-app`](https://github.com/VeigaPunk/minerva-app) release **v1.2** (`minerva.apk`,
-`applicationId com.minervaapk`, versionCode 3). The iOS port is a prototype (`0.1.1`, bundle id `com.minervaapk`).
+Reference: [`VeigaPunk/minerva-app`](https://github.com/VeigaPunk/minerva-app) release **v1.3.0** (`minerva.apk`,
+`applicationId com.minervaapk`). The iOS port carries the same version number (`1.3.0`, bundle id `com.minervaapk`).
 
 Status key: **ported** = same behaviour, re-implemented natively · **adapted** = same intent, iOS mechanism differs ·
 **deferred** = not in this prototype, with the reason.
@@ -22,7 +22,7 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 | 10 | Keyword papers: Crossref bibliographic search (8 rows) → Sci-Hub probe per candidate → arXiv `all:` search (20) when nothing is on Sci-Hub; unreachable Crossref still searches arXiv | ported | same order and limits |
 | 11 | arXiv id / `arXiv:` / `arxiv.org/abs/` detection | ported | `CatalogUrls.papers` |
 | 12 | Network hygiene: HTTPS only, redirects followed by hand against per-source host allow-lists (max 4, probes 3), 2 MiB response cap, per-source timeouts, 429/HTTP-status/too-large/unreadable/unreachable/timeout messages | ported | `HTTPTransport` never follows redirects; `URLSessionTransport` refuses them in its task delegate. Java's separate connect timeout has no URLSession equivalent: the read timeout is used as the request idle timeout, and a 90 s total cap per request bounds a server that trickles bytes |
-| 13 | Request identity: browser User-Agent for LibGen/Sci-Hub, app User-Agent for the open APIs | adapted | Browser and LibGen-resolver agents are byte-identical to the APK (that is what the mirrors were proven against); the app agent is `MinervaIPA/0.1.1 (+https://github.com/VeigaPunk/minerva-app)` |
+| 13 | Request identity: browser User-Agent for LibGen/Sci-Hub, app User-Agent for the open APIs | adapted | Browser and LibGen-resolver agents are byte-identical to the APK (that is what the mirrors were proven against); the app agent is `MinervaIPA/1.3.0 (+https://github.com/VeigaPunk/minerva-app)` |
 | 14 | A new search or a cancel supersedes the running one; a stale result is never shown | adapted | Swift `Task` cancellation plus a generation counter replace the single-thread executor and `Future.cancel` |
 | 15 | Arabic/RTL-safe display text: whitespace collapsed, control and bidi-override characters stripped | ported | `DisplayText.clean` |
 
@@ -32,12 +32,23 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 |---|---|---|---|
 | 16 | LibGen download resolution: `ads.php` page → download key → keyed `get.php` → redirect to the CDN file (`*.booksdl.lc`), 2 attempts per mirror, mirror rotation starting with the result's own mirror | ported | `LibgenResolver` |
 | 17 | Tap **Download**: the file is fetched by Android's Download Manager into the shared *Downloads* folder | adapted | iOS has no Download Manager. A background `URLSession` download task (`com.minervaapk.downloads`) keeps transferring while the app is suspended; the file is moved into the app's **Documents** folder, which is exposed in the Files app as *On My iPhone › Minerva* (`UIFileSharingEnabled` + `LSSupportsOpeningDocumentsInPlace`) |
-| 18 | Download progress and completion shown by the system notification | adapted | Progress (percent bar, or byte count when the server sends no length) is shown in the result card; a finished card shows **Share**, which opens the system share sheet (Open in…, Save to Files, Books, AirDrop) |
+| 18 | Download progress and completion shown by the system notification | adapted | Progress (percent bar, or byte count when the server sends no length) is shown in the result card; a finished card shows **Open** for a PDF (read inside the app, Quick Look) or **Open in…** for an EPUB (the system sheet: Books, Save to Files, AirDrop); a failed one shows **Try again** |
 | 19 | Safe file names from titles (NFKC, no path or reserved characters, ≤ 200 UTF-8 bytes, `.epub`/`.pdf`) | ported | `DownloadNames`; name collisions get ` (1)`, ` (2)` … (Download Manager did this itself) |
 | 20 | Only `https` EPUB/PDF URLs are handed to the downloader | ported | `CatalogUrls.isDownloadUrl` |
 | 21 | Toasts: "Preparing download…", "Download started · Downloads", failure text mentioning Download Manager | adapted | In-app toast overlay; wording changed to "Download started · Files › Minerva". A failure names its reason: what each LibGen mirror answered when the file could not be resolved, an HTTP status, a web page instead of the file, a timeout, a dropped connection, or storage. A second message covers a transfer that fails after it started (Android left that to the notification) |
 | 22 | Download Manager saves whatever the server returns | adapted | A non-2xx answer or an HTML page (captcha, ads) is reported as a failed download instead of being saved as a broken `.pdf` |
-| 23 | System "download complete" notification that opens the file | deferred | Would need a notification-permission prompt; the Android app asks for no runtime permission. The card's Share action and the Files app cover the flow |
+| 23 | System "download complete" notification that opens the file | deferred | Would need a notification-permission prompt; the Android app asks for no runtime permission. The card's Open action and the Files app cover the flow |
+
+### Added in Android 1.2.1 and 1.3.0
+
+| Feature in the released APK | Status | iOS notes |
+|---|---|---|
+| A Semantic Scholar link is checked for the `%PDF-` header before it is offered; a landing page counts as no open-access PDF | ported | `CatalogRepository.servesPdf` |
+| A result's button follows its download, then opens the file; a second tap does not download twice | ported | `DownloadControl`, `DownloadLedger` |
+| **Open Downloads** on the start screen | adapted | Opens the Files app at the Minerva folder |
+| Clear button in the search field | ported | `SearchBar`; it also returns to the start screen, which Back does on Android |
+| Metadata on its own line at large text sizes | ported | `ResultCard`, from Dynamic Type xxLarge |
+| Google Play edition without LibGen and Sci-Hub | deferred | Android distribution only |
 
 ## Look and feel
 
@@ -51,7 +62,7 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 | 29 | Portrait / landscape / short-window layouts (tighter spacing, inline "How it works", owl and tagline hidden under 480 dp height), 600 dp max content width | adapted | `Metrics`, measured from the window size; the tagline stays in landscape with tight spacing and stacks "How it works" at accessibility text sizes |
 | 30 | Edge-to-edge drawing with system-bar, cutout and keyboard insets | adapted | SwiftUI safe areas and keyboard avoidance; the list scrolls and dismisses the keyboard interactively |
 | 31 | Ripple feedback on buttons | adapted | Translucent press highlight in the same tint |
-| 32 | "How it works" text: "…then find it in Downloads." | adapted | "…then find it in Files › On My iPhone › Minerva." |
+| 32 | "How it works" text: "…then find it in Downloads." | adapted | "…then open it here or from Files › On My iPhone › Minerva." |
 | 33 | Launcher icon: Wisdom Owl adaptive icon (white background) | adapted | Single 1024 px iOS app icon composed from the same artwork on white |
 | 34 | TalkBack: headings, radio semantics on the segments, polite live regions, per-result download descriptions | adapted | VoiceOver header/selected traits, announcements for state changes and toasts, the same per-result labels |
 
@@ -89,6 +100,8 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
   Android's error text.
 
 ## Evidence
+
+The runs below checked 0.1.1. For 1.3.0 the unit tests and the fixture UI tests in `ios.yml` cover the additions.
 
 - Unit tests (`MinervaCore/Tests`): the four Android test classes ported assertion for assertion, plus parser tests
   over responses captured live on 2026-12-05 (`Tests/MinervaCoreTests/Fixtures/`).

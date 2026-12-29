@@ -4,6 +4,7 @@ import SwiftUI
 /// Results header ("RESULTS · n matches") and the card list. A fresh list per search starts at the top.
 struct ResultsList: View {
     let works: [Work]
+    let onRead: (URL) -> Void
     let onShare: (URL) -> Void
 
     @State private var scrolled = false
@@ -14,7 +15,7 @@ struct ResultsList: View {
             VStack(spacing: 0) {
                 header
                 ForEach(Array(works.enumerated()), id: \.offset) { _, work in
-                    ResultCard(work: work, onShare: onShare)
+                    ResultCard(work: work, onRead: onRead, onShare: onShare)
                         .padding(.bottom, Metrics.cardGap)
                 }
             }
@@ -65,7 +66,10 @@ struct ResultsList: View {
 /// bg_card: title (≤3 lines, Medium), creator (≤2 lines), footer with `detail · EXT` and the download control.
 struct ResultCard: View {
     let work: Work
+    let onRead: (URL) -> Void
     let onShare: (URL) -> Void
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var title: String {
         let plain = work.title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -104,7 +108,11 @@ struct ResultCard: View {
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            HStack(spacing: Metrics.smallGap) {
+            // Large text gives the metadata its own line instead of cutting it off beside the button.
+            let footer = typeSize >= .xxLarge
+                ? AnyLayout(VStackLayout(alignment: .trailing, spacing: Metrics.smallGap))
+                : AnyLayout(HStackLayout(spacing: Metrics.smallGap))
+            footer {
                 if meta.isEmpty {
                     Spacer(minLength: 0)
                 } else {
@@ -115,7 +123,7 @@ struct ResultCard: View {
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                DownloadControl(work: work, title: title, onShare: onShare)
+                DownloadControl(work: work, title: title, onRead: onRead, onShare: onShare)
                     .layoutPriority(1)
             }
             .padding(.top, Metrics.cardLineGap)
@@ -138,10 +146,11 @@ struct ResultCard: View {
     }
 }
 
-/// Per-card download button: Download → Preparing… → progress → Share, or Download again after a failure.
+/// Per-card download button: Download → Preparing… → progress → Open, or Try again after a failure.
 struct DownloadControl: View {
     let work: Work
     let title: String
+    let onRead: (URL) -> Void
     let onShare: (URL) -> Void
 
     @EnvironmentObject private var downloads: DownloadCenter
@@ -149,9 +158,9 @@ struct DownloadControl: View {
     var body: some View {
         switch downloads.state(for: work.id) {
         case .idle:
-            downloadButton(Strings.download)
+            downloadButton(Strings.download, description: Strings.downloadDescription(title))
         case .failed:
-            downloadButton(Strings.downloadAgain)
+            downloadButton(Strings.retry, description: Strings.downloadRetryDescription(title))
         case .preparing:
             TonalPill(horizontalPadding: Metrics.downloadPadding) {
                 HStack(spacing: Metrics.downloadIconGap) {
@@ -201,16 +210,17 @@ struct DownloadControl: View {
             .accessibilityValue(progress.fraction.map { Self.percent($0) } ?? "")
             .accessibilityIdentifier("downloadProgress")
         case .finished(let url):
+            let isPDF = url.pathExtension.lowercased() == "pdf"
             Button {
-                onShare(url)
+                isPDF ? onRead(url) : onShare(url)
             } label: {
                 TonalPill(horizontalPadding: Metrics.downloadPadding) {
                     HStack(spacing: Metrics.downloadIconGap) {
-                        Image(systemName: "square.and.arrow.up")
+                        Image(systemName: isPDF ? "book" : "square.and.arrow.up")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundColor(Palette.ink)
                             .frame(width: Metrics.downloadIcon, height: Metrics.downloadIcon)
-                        Text(Strings.share)
+                        Text(isPDF ? Strings.open : Strings.openIn)
                             .font(Typography.button)
                             .foregroundColor(Palette.ink)
                             .lineLimit(1)
@@ -218,13 +228,13 @@ struct DownloadControl: View {
                 }
             }
             .buttonStyle(PillButtonStyle())
-            .accessibilityLabel("\(Strings.share) \(title)")
-            .accessibilityHint("Open in another app or save to Files")
-            .accessibilityIdentifier("downloadShare")
+            .accessibilityLabel("\(Strings.open) \(title)")
+            .accessibilityHint(isPDF ? "" : "Choose a reading app or save to Files")
+            .accessibilityIdentifier(isPDF ? "downloadOpen" : "downloadShare")
         }
     }
 
-    private func downloadButton(_ label: String) -> some View {
+    private func downloadButton(_ label: String, description: String) -> some View {
         Button {
             downloads.download(work)
         } label: {
@@ -242,7 +252,7 @@ struct DownloadControl: View {
             }
         }
         .buttonStyle(PillButtonStyle())
-        .accessibilityLabel(Strings.downloadDescription(title))
+        .accessibilityLabel(description)
         .accessibilityIdentifier("downloadButton")
     }
 

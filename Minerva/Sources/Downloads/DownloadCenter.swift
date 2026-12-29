@@ -236,6 +236,15 @@ enum DownloadFiles {
         try FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
     }
 
+    /// Opens the Files app at the app's folder.
+    @MainActor
+    static func showInFiles() {
+        guard let folder = try? documents(),
+              var link = URLComponents(url: folder, resolvingAgainstBaseURL: false) else { return }
+        link.scheme = "shareddocuments"
+        if let url = link.url { UIApplication.shared.open(url) }
+    }
+
     static func destination(for filename: String) throws -> URL {
         let directory = try documents()
         let name = filename as NSString
