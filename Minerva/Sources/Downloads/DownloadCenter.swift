@@ -18,11 +18,14 @@ final class DownloadCenter: ObservableObject {
     /// Card state, held once. Mutated only through `apply`, which publishes only real changes.
     private var ledger = DownloadLedger()
     @Published private(set) var toast: Toast?
+    /// Last failure shown on each failed card until that work is retried, cancelled or finishes.
+    private(set) var lastFailureMessage: [String: String] = [:]
 
     private let resolver: LibgenResolver
     private let sessionDelegate = DownloadSessionDelegate()
     private lazy var session: URLSession = makeSession()
     private var backgroundEventsCompletion: (() -> Void)?
+    private var preparationTasks: [String: Task<Void, Never>] = [:]
     private var toastSerial = 0
     private var toastDismissal: Task<Void, Never>?
     #if DEBUG
@@ -54,17 +57,19 @@ final class DownloadCenter: ObservableObject {
         var ticket: DownloadLedger.Ticket?
         apply { ledger in
             ticket = ledger.request(work.id)
+            if ticket != nil { lastFailureMessage[work.id] = nil }
             return ticket != nil
         }
         guard let ticket else { return }
         showToast(Strings.downloadPreparing, long: false)
         #if DEBUG
         if let fixtures {
-            fixtures.run(work, ticket, center: self)
+            preparationTasks[work.id] = fixtures.run(work, ticket, center: self)
             return
         }
         #endif
-        Task { [resolver] in
+        let task = Task { [resolver] in
+            defer { preparationFinished(work.id, ticket: ticket) }
             do {
                 // LibGen get.php links resolve to their keyed file URL first (off the main actor); other links
                 // come back unchanged.
@@ -78,6 +83,28 @@ final class DownloadCenter: ObservableObject {
                 failed(ticket, failure)
             } catch {
                 failed(ticket, .other)
+            }
+        }
+        preparationTasks[work.id] = task
+    }
+
+    /// Stops link resolution and any URLSession transfer for the work. The bumped serial drops their callbacks.
+    func cancel(workID: String) {
+        let serial = ledger.serial(workID)
+        apply { ledger in
+            guard ledger.cancel(workID) else { return false }
+            lastFailureMessage[workID] = nil
+            return true
+        }
+        preparationTasks.removeValue(forKey: workID)?.cancel()
+        #if DEBUG
+        if fixtures != nil { return }
+        #endif
+        session.getAllTasks { tasks in
+            for task in tasks {
+                guard let tag = DownloadTag(task.taskDescription), tag.workID == workID else { continue }
+                if let serial, (tag.serial ?? 0) != serial { continue }
+                task.cancel()
             }
         }
     }
@@ -111,18 +138,43 @@ final class DownloadCenter: ObservableObject {
     }
 
     func finished(_ ticket: DownloadLedger.Ticket, _ file: URL) {
-        apply { $0.finished(ticket, file) }
+        let accepted = apply { ledger in
+            guard ledger.finished(ticket, file) else { return false }
+            lastFailureMessage[ticket.workID] = nil
+            return true
+        }
+        if !accepted {
+            // Cancelled after the transfer was filed: a dropped ticket never leaves an unowned file behind.
+            try? FileManager.default.removeItem(at: file)
+        } else if UIAccessibility.isVoiceOverRunning {
+            // Open/Open in… replaces the progress button without a toast; VoiceOver needs to hear it is ready.
+            let name = file.deletingPathExtension().lastPathComponent
+            UIAccessibility.post(notification: .announcement, argument: Strings.downloadFinished(name))
+        }
     }
 
     func failed(_ ticket: DownloadLedger.Ticket, _ failure: DownloadFailure) {
-        if apply({ $0.failed(ticket) }) {
+        if apply({ ledger in
+            guard ledger.failed(ticket) else { return false }
+            lastFailureMessage[ticket.workID] = failure.message
+            return true
+        }) {
             showToast(failure.message, long: true)
         }
     }
 
     /// A cancelled preparation is not a failure: the card returns to Download without a toast.
     func withdrawn(_ ticket: DownloadLedger.Ticket) {
-        apply { $0.withdrawn(ticket) }
+        apply { ledger in
+            guard ledger.withdrawn(ticket) else { return false }
+            lastFailureMessage[ticket.workID] = nil
+            return true
+        }
+    }
+
+    func preparationFinished(_ workID: String, ticket: DownloadLedger.Ticket) {
+        guard ledger.serial(workID) == ticket.serial else { return }
+        preparationTasks[workID] = nil
     }
 
     @discardableResult
@@ -172,6 +224,8 @@ final class DownloadCenter: ObservableObject {
         let configuration = URLSessionConfiguration.background(withIdentifier: Self.sessionIdentifier)
         configuration.sessionSendsLaunchEvents = true
         configuration.isDiscretionary = false
+        // The default is seven days; bound a stalled or trickling transfer so it cannot stay stuck forever.
+        configuration.timeoutIntervalForResource = 2 * 60 * 60
         // Like the rest of the app, downloads leave no cookies or cache behind.
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpShouldSetCookies = false
@@ -312,9 +366,11 @@ final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegate, @unch
         settled.insert(downloadTask.taskIdentifier)
         lastBucket[downloadTask.taskIdentifier] = nil
         let http = downloadTask.response as? HTTPURLResponse
-        // A non-2xx answer or a web page (captcha, ads) is not the book or paper.
+        // A non-2xx answer, a web page or bytes that are not PDF/EPUB (captcha, ads, error page) is not the book or paper.
         let outcome: Result<URL, DownloadFailure>
         if let failure = DownloadFailure(status: http?.statusCode, mimeType: http?.mimeType) {
+            outcome = .failure(failure)
+        } else if let failure = DownloadFailure(contentsOf: location, filename: tag.filename) {
             outcome = .failure(failure)
         } else if let file = try? DownloadFiles.move(location, as: tag.filename) {
             outcome = .success(file)

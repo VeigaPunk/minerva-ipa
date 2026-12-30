@@ -158,6 +158,88 @@ final class ScreenshotTests: XCTestCase {
         Screenshots.capture("09-large-type-results", in: self)
     }
 
+    @MainActor
+    func testAccessibilityLandscapeResultsRemainHittable() throws {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchArguments = ["-MinervaUITestFixtures", "-MinervaFixtureQuick"]
+        app.launchEnvironment["MINERVA_DYNAMIC_TYPE"] = "UICTContentSizeCategoryAX2"
+        app.launch()
+        let field = app.textFields["searchField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("middlemarch")
+        let searchButton = app.buttons["searchButton"]
+        if searchButton.isHittable {
+            searchButton.tap()
+        } else {
+            field.typeText("\n")
+        }
+
+        let card = app.element("resultCard")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        let download = card.buttons["downloadButton"]
+        let viewport = app.frame
+        for _ in 0..<16 where !card.isHittable || !download.isHittable {
+            if card.frame.maxY < viewport.midY {
+                app.swipeDown(velocity: .slow)
+            } else {
+                app.swipeUp(velocity: .slow)
+            }
+        }
+        XCTAssertTrue(card.isHittable)
+        XCTAssertTrue(download.isHittable)
+    }
+
+    /// Portrait scrolls the list alone and compact landscape the whole page: turning the phone keeps the same card on top.
+    @MainActor
+    func testTurningThePhoneKeepsTheListPosition() throws {
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = XCUIApplication()
+        app.launchArguments = ["-MinervaUITestFixtures", "-MinervaFixtureQuick"]
+        app.launchEnvironment["MINERVA_DYNAMIC_TYPE"] = "UICTContentSizeCategoryAX2"
+        app.launch()
+        search(app, "middlemarch")
+        let first = app.elements("resultCard").element(boundBy: 0)
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        // At this text size the search bar reaches the middle of the screen, so drag inside the list below it.
+        for _ in 0..<12 where first.isHittable {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
+        }
+        XCTAssertFalse(first.isHittable, "the first card did not scroll away")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertLessThan(first.frame.minY, 0, "turning to landscape went back to the first card")
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(first.isHittable, "turning back to portrait went back to the first card")
+    }
+
+    @MainActor
+    func testCancelDownloadFromProgressReturnsToDownloadWithoutFailure() throws {
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        app.launchArguments = ["-MinervaUITestFixtures", "-MinervaFixtureQuick", "-MinervaFixturePause"]
+        app.launch()
+        search(app, "middlemarch")
+        let card = app.element("resultCard")
+        XCTAssertTrue(card.waitForExistence(timeout: 10))
+        card.buttons["downloadButton"].tap()
+        let progress = card.descendants(matching: .any).matching(identifier: "downloadProgress").firstMatch
+        XCTAssertTrue(progress.waitForExistence(timeout: 10))
+        progress.tap()
+
+        XCTAssertTrue(card.buttons["downloadButton"].waitForExistence(timeout: 5))
+        XCTAssertFalse(progress.exists)
+        XCTAssertFalse(app.element("downloadFailureReason").exists)
+        let toast = app.element("toast")
+        if toast.exists {
+            XCTAssertTrue(["Preparing download…", "Download started · Files › Minerva"].contains(toast.label))
+        }
+    }
 
     @MainActor
     private func search(_ app: XCUIApplication, _ term: String) {

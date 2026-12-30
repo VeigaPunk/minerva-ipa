@@ -14,7 +14,6 @@ struct CategoryTrack: View {
             segment(.books, Strings.categoryBooks, id: "segmentBooks")
             segment(.papers, Strings.categoryPapers, id: "segmentPapers")
         }
-        .padding(Metrics.segmentInset)
         .frame(height: height)
         .background(
             RoundedRectangle(cornerRadius: Metrics.trackRadius, style: .continuous)
@@ -23,6 +22,7 @@ struct CategoryTrack: View {
         .overlay(
             RoundedRectangle(cornerRadius: Metrics.trackRadius, style: .continuous)
                 .strokeBorder(Palette.hairline, lineWidth: 1)
+                .allowsHitTesting(false)
         )
     }
 
@@ -39,12 +39,15 @@ struct CategoryTrack: View {
                 .background(
                     RoundedRectangle(cornerRadius: Metrics.segmentRadius, style: .continuous)
                         .fill(selected ? Palette.segmentSelected : Color.clear)
+                        .padding(Metrics.segmentInset)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: Metrics.segmentRadius, style: .continuous)
                         .strokeBorder(selected ? Palette.segmentOutline : Color.clear, lineWidth: 1)
+                        .padding(Metrics.segmentInset)
+                        .allowsHitTesting(false)
                 )
-                .contentShape(RoundedRectangle(cornerRadius: Metrics.segmentRadius, style: .continuous))
+                .contentShape(Rectangle())
         }
         .buttonStyle(RippleButtonStyle(cornerRadius: Metrics.segmentRadius))
         .accessibilityIdentifier(id)

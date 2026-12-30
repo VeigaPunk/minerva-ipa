@@ -112,6 +112,42 @@ final class FailureReportingTests: XCTestCase {
         XCTAssertEqual(.other, DownloadFailure(status: nil, mimeType: nil))
     }
 
+    func testDownloadedFileBytesMustMatchTheirExtension() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("MinervaDownloadChecks-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        func check(_ body: Data, named name: String) throws -> DownloadFailure? {
+            let url = directory.appendingPathComponent(name)
+            try body.write(to: url)
+            return DownloadFailure(contentsOf: url, filename: name)
+        }
+
+        // PDFs use servesPdf's rule: "%PDF-" somewhere within the first 1024 bytes, not past them.
+        XCTAssertNil(try check(Data("%PDF-1.7\n".utf8), named: "Paper.pdf"))
+        XCTAssertNil(try check(Data("\r\n\u{FEFF}%PDF-1.4".utf8), named: "Paper.PDF"))
+        XCTAssertNil(try check(Data((String(repeating: " ", count: 1019) + "%PDF-1.7").utf8), named: "Paper.pdf"))
+        XCTAssertEqual(.webPage, try check(Data("<!DOCTYPE html><html>captcha</html>".utf8), named: "Paper.pdf"))
+        XCTAssertEqual(.webPage, try check(Data(), named: "Paper.pdf"))
+        XCTAssertEqual(.webPage, try check(Data((String(repeating: " ", count: 1020) + "%PDF-1.7").utf8),
+                                           named: "Paper.pdf"))
+
+        // EPUBs must start with the local file header PK\x03\x04.
+        let zipHead = Data([0x50, 0x4B, 0x03, 0x04, 0x14, 0x00])
+        XCTAssertNil(try check(zipHead, named: "Book.epub"))
+        XCTAssertNil(try check(zipHead, named: "Book.EPUB"))
+        XCTAssertEqual(.webPage, try check(Data("%PDF-1.7".utf8), named: "Book.epub"))
+        XCTAssertEqual(.webPage, try check(Data("<html>error</html>".utf8), named: "Book.epub"))
+        XCTAssertEqual(.webPage, try check(zipHead, named: "Paper.pdf"))
+
+        // Other extensions keep the status/MIME verdict alone; missing or unreadable files fail as storage.
+        XCTAssertNil(try check(Data("plain text".utf8), named: "Notes.txt"))
+        XCTAssertEqual(.storage, DownloadFailure(contentsOf: directory.appendingPathComponent("missing.pdf"),
+                                                 filename: "missing.pdf"))
+        XCTAssertEqual(.storage, DownloadFailure(contentsOf: directory, filename: "Folder.pdf"))
+    }
+
     func testTransferErrorsKeepTheirReason() {
         XCTAssertEqual(.timedOut, DownloadFailure(transferError: URLError(.timedOut)))
         XCTAssertEqual(.connection, DownloadFailure(transferError: URLError(.networkConnectionLost)))

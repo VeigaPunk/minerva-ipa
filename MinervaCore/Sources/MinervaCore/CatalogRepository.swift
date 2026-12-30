@@ -7,7 +7,7 @@ public final class CatalogRepository: Sendable {
     static let noOpenPdf = "No open-access PDF was found for this DOI."
     static let responseLimit = 2 * 1024 * 1024
     private static let paperLimit = 8
-    public static let appAgent = "MinervaIPA/1.3.0 (+https://github.com/VeigaPunk/minerva-app)"
+    public static let appAgent = "MinervaIPA/1.3.1 (+https://github.com/VeigaPunk/minerva-app)"
     /// Byte-identical to the APK's BROWSER_AGENT.
     public static let browserAgent = "Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 "
         + "(KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36"
@@ -66,7 +66,8 @@ public final class CatalogRepository: Sendable {
         if scalars.isEmpty { throw SearchError(message: "Enter a search term.") }
         let units = scalars.reduce(0) { $0 + UTF16.width($1) }
         if units > 1024 || scalars.count > 512 {
-            throw SearchError(message: "Use a search term of 512 characters or fewer.")
+            throw SearchError(message: "Use a search term of 512 characters or fewer.",
+                              notice: .queryTooLong, retryable: false)
         }
         return String(String.UnicodeScalarView(scalars))
     }
@@ -121,8 +122,8 @@ public final class CatalogRepository: Sendable {
             if works.isEmpty {
                 works = try await fetch(try CatalogUrls.semanticScholar(doi), .semanticScholar, CatalogJson.semanticScholar)
                 // Semantic Scholar's open-access link can be a publisher landing page, not a PDF.
-                guard let work = works.first, try await servesPdf(work.downloadUrl) else {
-                    throw SearchError(message: CatalogRepository.noOpenPdf)
+                guard let work = works.first, try await readsPdf(work.downloadUrl) else {
+                    throw SearchError(message: CatalogRepository.noOpenPdf, notice: .noOpenPdf, retryable: false)
                 }
             }
             return works
@@ -212,24 +213,32 @@ public final class CatalogRepository: Sendable {
     /// download would. Provider failures are "no"; cancellation is rethrown.
     func servesPdf(_ link: String) async throws -> Bool {
         do {
-            var uri = try JavaURI(link)
-            for _ in 0...5 {
-                try Task.checkCancellation()
-                guard let scheme = uri.scheme, JavaString.equalsIgnoreCase("https", scheme), uri.host != nil else { return false }
-                // The downloader sends the same agent, so the server answers the probe as it will the download.
-                let response = try await transport.open(
-                    uri, headers: ["Range": "bytes=0-1023", "User-Agent": CatalogRepository.browserAgent], timeout: 15)
-                defer { response.close() }
-                if CatalogRepository.isRedirect(response.status) {
-                    guard let location = response.header("Location"), !location.isEmpty else { return false }
-                    uri = try uri.resolve(location)
-                    continue
-                }
-                guard response.status == 200 || response.status == 206 else { return false }
-                return try await response.head(limit: 1024).range(of: Data("%PDF-".utf8)) != nil
-            }
+            return try await readsPdf(link)
         } catch {
             try rethrowIfCancelled(error)
+            return false
+        }
+    }
+
+    /// `servesPdf`, but a server that could not be asked (offline, timed out, busy) is an error to try again, not a "no".
+    private func readsPdf(_ link: String) async throws -> Bool {
+        guard var uri = try? JavaURI(link) else { return false }
+        for _ in 0...5 {
+            try Task.checkCancellation()
+            guard let scheme = uri.scheme, JavaString.equalsIgnoreCase("https", scheme), uri.host != nil else { return false }
+            // The downloader sends the same agent, so the server answers the probe as it will the download.
+            let response = try await transport.open(
+                uri, headers: ["Range": "bytes=0-1023", "User-Agent": CatalogRepository.browserAgent], timeout: 15)
+            defer { response.close() }
+            if CatalogRepository.isRedirect(response.status) {
+                guard let location = response.header("Location"), !location.isEmpty,
+                      let next = try? uri.resolve(location) else { return false }
+                uri = next
+                continue
+            }
+            if response.status == 429 || response.status >= 500 { throw StatusError(status: response.status) }
+            guard response.status == 200 || response.status == 206 else { return false }
+            return try await response.head(limit: 1024).range(of: Data("%PDF-".utf8)) != nil
         }
         return false
     }
@@ -259,7 +268,9 @@ public final class CatalogRepository: Sendable {
                 redirects += 1
                 continue
             }
-            if status == 404 && source == .semanticScholar { throw SearchError(message: CatalogRepository.noOpenPdf) }
+            if status == 404 && source == .semanticScholar {
+                throw SearchError(message: CatalogRepository.noOpenPdf, notice: .noOpenPdf, retryable: false)
+            }
             if status != 200 { throw StatusError(status: status) }
             if response.expectedContentLength > Int64(CatalogRepository.responseLimit) {
                 throw SearchError(message: CatalogRepository.tooLarge)

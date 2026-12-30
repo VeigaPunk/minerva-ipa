@@ -30,6 +30,7 @@ enum Strings {
     static let emptyTitle = "Nothing found"
 
     static let errorTitle = "Search didn’t finish"
+    static let queryTooLongTitle = "Search term too long"
     static let errorFallback = "Check your connection and try again."
     static let retry = "Try again"
 
@@ -77,6 +78,14 @@ enum Strings {
 
     static func downloadDescription(_ title: String) -> String {
         "Download \(title)"
+    }
+
+    static func cancelDownloadDescription(_ title: String) -> String {
+        "Cancel download of \(title)"
+    }
+
+    static func downloadFinished(_ name: String) -> String {
+        "\(name) downloaded, ready to open"
     }
 }
 

@@ -74,4 +74,28 @@ final class PdfProbeTests: XCTestCase {
             }
         }
     }
+
+    /// A PDF host that cannot be asked right now is worth another try: it does not mean that there is no PDF.
+    func testDoiWhosePdfHostIsDownCanBeTriedAgain() async throws {
+        for status in [0, 429, 503] {
+            let repo = CatalogRepository(transport: FakeTransport { request in
+                switch request.url.host {
+                case "export.arxiv.org": return Reply(200, "<feed xmlns='http://www.w3.org/2005/Atom'/>")
+                case "api.semanticscholar.org":
+                    return Reply(200, "{\"paperId\":\"p\",\"title\":\"T\",\"openAccessPdf\":{\"url\":\"https://x.example/a.pdf\",\"status\":\"GOLD\"}}")
+                case "x.example":
+                    if status == 0 { throw TransportError.unreachable("offline") }
+                    return Reply(status)
+                default: return Reply(404)
+                }
+            })
+            do {
+                _ = try await repo.search(.papers, "10.1234/abc")
+                XCTFail("found a PDF")
+            } catch let error as SearchError {
+                XCTAssertTrue(error.retryable, "\(status)")
+                XCTAssertNotEqual(CatalogRepository.noOpenPdf, error.message)
+            }
+        }
+    }
 }
