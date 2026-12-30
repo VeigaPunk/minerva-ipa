@@ -1,9 +1,9 @@
 {
-  "tag": "v1.3.0",
-  "title": "Minerva 1.3.0",
+  "tag": "v1.3.1",
+  "title": "Minerva 1.3.1",
   "file": "minerva.ipa",
-  "run": 52382848382,
+  "run": 52818872107,
   "artifact": "minerva-ipa",
-  "sha256": "d063f48570d6a0d3b06a8f127ffb6b6586676797b7976caa21bd3029d2db6de8",
-  "notes": "## iPhone\n\n`minerva.ipa` is the iPhone and iPad version, for iOS 16.0 or later. Install it with SideStore, AltStore or Sideloadly, which sign it with your own Apple ID; with a free Apple ID it has to be refreshed every 7 days. It was tested on the iPhone simulator, not yet on a real iPhone.\n\nSHA-256: `d063f48570d6a0d3b06a8f127ffb6b6586676797b7976caa21bd3029d2db6de8`\n"
+  "sha256": "5c439993e441d81b86bed7344c5f70766e72d02b609b91078698916b3a34bae3",
+  "notes": "Minerva 1.3.1 is a round of fixes for searching and downloading on the iPhone and iPad.\n\n- Tap a download that is preparing or running to cancel it.\n- A failed download keeps its reason on the result, next to **Try again**.\n- A captcha or an error page is no longer saved as a broken PDF or EPUB.\n- A paper without a free PDF and a search term that is too long say so, without a pointless **Try again**.\n- In landscape the header scrolls with the results, so they get the full height, also at the largest text sizes.\n- **Books** and **Papers** react over their full height.\n- VoiceOver announces the number of results and when a download is ready to open.\n\n`minerva.ipa` is the iPhone and iPad version, for iOS 16.0 or later. Install it with SideStore, AltStore or Sideloadly, which sign it with your own Apple ID; with a free Apple ID it has to be refreshed every 7 days. It was tested on the iPhone simulator, not yet on a real iPhone.\n\nSHA-256: `5c439993e441d81b86bed7344c5f70766e72d02b609b91078698916b3a34bae3`\n"
 }

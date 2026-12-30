@@ -13,6 +13,15 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "1.3.1",
+          "buildVersion": "4",
+          "date": "2026-12-30",
+          "localizedDescription": "Minerva 1.3.1 is a round of fixes for searching and downloading on the iPhone and iPad. Tap a download that is preparing or running to cancel it. A failed download keeps its reason on the result, next to Try again. A captcha or an error page is no longer saved as a broken PDF or EPUB. A paper without a free PDF and a search term that is too long say so, without a pointless Try again. In landscape the header scrolls with the results, so they get the full height, also at the largest text sizes. Books and Papers react over their full height. VoiceOver announces the number of results and when a download is ready to open.",
+          "downloadURL": "https://github.com/VeigaPunk/minerva-ipa/releases/download/v1.3.1/minerva.ipa",
+          "size": 5449493,
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "1.3.0",
           "buildVersion": "3",
           "date": "2026-12-29",
