@@ -204,7 +204,11 @@ final class ScreenshotTests: XCTestCase {
         search(app, "middlemarch")
         let first = app.elements("resultCard").element(boundBy: 0)
         XCTAssertTrue(first.waitForExistence(timeout: 10))
-        for _ in 0..<8 where first.isHittable { app.swipeUp(velocity: .slow) }
+        // At this text size the search bar reaches the middle of the screen, so drag inside the list below it.
+        for _ in 0..<12 where first.isHittable {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
+        }
         XCTAssertFalse(first.isHittable, "the first card did not scroll away")
         XCUIDevice.shared.orientation = .landscapeLeft
         Thread.sleep(forTimeInterval: 2)
