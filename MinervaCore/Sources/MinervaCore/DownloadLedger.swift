@@ -57,6 +57,11 @@ public struct DownloadLedger: Sendable {
         entries[workID]?.state ?? .idle
     }
 
+    /// The serial of the work's entry, whether active or settled.
+    public func serial(_ workID: String) -> UInt64? {
+        entries[workID]?.serial
+    }
+
     /// A new ticket in `.preparing`, or nil while the work is already preparing or downloading.
     public mutating func request(_ workID: String) -> Ticket? {
         switch entries[workID]?.state {
@@ -99,6 +104,19 @@ public struct DownloadLedger: Sendable {
         guard active(ticket) else { return false }
         entries[ticket.workID] = Entry(state: .failed, serial: ticket.serial)
         return true
+    }
+
+    /// Cancels an active preparation or download. The entry stays in place at `.idle` with a new serial, so late
+    /// callbacks from the cancelled ticket are dropped and the work is never adopted as an unknown transfer.
+    public mutating func cancel(_ workID: String) -> Bool {
+        switch entries[workID]?.state {
+        case .preparing?, .downloading?:
+            entries[workID] = Entry(state: .idle, serial: nextSerial)
+            nextSerial &+= 1
+            return true
+        default:
+            return false
+        }
     }
 
     /// A cancelled preparation goes back to idle silently: cancelling is not a failure.

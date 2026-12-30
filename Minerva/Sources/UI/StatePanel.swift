@@ -13,20 +13,31 @@ struct StatePanel: View {
     let compact: Bool
     let maxWidth: CGFloat
     let renderID: Int
+    let canRetry: Bool
+    let scrollable: Bool
     let onRetry: () -> Void
 
     @State private var visible = false
 
     var body: some View {
-        GeometryReader { proxy in
-            ScrollView(.vertical, showsIndicators: false) {
+        Group {
+            if scrollable {
+                GeometryReader { proxy in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        column
+                            .frame(maxWidth: maxWidth)
+                            // Optical lift: centred copy reads as centred when it sits slightly above the middle.
+                            .padding(.bottom, compact ? 0 : Metrics.stateOpticalLift)
+                            .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                    }
+                    .scrollDismissesKeyboard(.interactively)
+                }
+            } else {
                 column
                     .frame(maxWidth: maxWidth)
-                    // Optical lift: centred copy reads as centred when it sits slightly above the middle.
-                    .padding(.bottom, compact ? 0 : Metrics.stateOpticalLift)
-                    .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, Metrics.gutter)
             }
-            .scrollDismissesKeyboard(.interactively)
         }
         .opacity(visible ? 1 : 0)
         .onAppear { reveal() }
@@ -39,7 +50,6 @@ struct StatePanel: View {
         withTransaction(transaction) { visible = false }
         let delay = state == .loading ? Self.loadingRevealDelay : 0
         withAnimation(.easeInOut(duration: Self.fadeDuration).delay(delay)) { visible = true }
-        announce()
     }
 
     private var column: some View {
@@ -86,7 +96,9 @@ struct StatePanel: View {
                     .padding(.top, Metrics.stateGap)
             }
             if state == .error {
-                action(Strings.retry, id: "retryButton", onRetry)
+                if canRetry {
+                    action(Strings.retry, id: "retryButton", onRetry)
+                }
             } else if state == .welcome {
                 action(Strings.openDownloads, id: "openDownloads", DownloadFiles.showInFiles)
             }
@@ -105,17 +117,6 @@ struct StatePanel: View {
         .buttonStyle(PillButtonStyle())
         .accessibilityIdentifier(id)
         .padding(.top, Metrics.smallGap)
-    }
-
-    /// Android marks the state column as a polite live region; VoiceOver gets the same news as an announcement.
-    private func announce() {
-        guard state != .welcome, UIAccessibility.isVoiceOverRunning else { return }
-        let text = [copy.title, copy.body, copy.hint].compactMap { $0 }.joined(separator: ". ")
-        guard !text.isEmpty else { return }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 300_000_000)
-            UIAccessibility.post(notification: .announcement, argument: text)
-        }
     }
 }
 

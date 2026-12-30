@@ -56,12 +56,22 @@ public enum CatalogLimitError: Error {
 /// User-facing search failure (Java `CatalogRepository.Notice`). `message` keeps the Android wording;
 /// `mirrorFailures` says, in mirror order, why each LibGen mirror was skipped before the fallback failed.
 public struct SearchError: Error, Equatable {
+    /// Expected outcomes that explain themselves without a retry, alongside the default failure kind.
+    public enum Notice: Equatable {
+        case queryTooLong
+        case noOpenPdf
+    }
+
     public let message: String
     public let mirrorFailures: [MirrorFailure]
+    public let notice: Notice?
+    public let retryable: Bool
 
-    public init(message: String, mirrorFailures: [MirrorFailure] = []) {
+    public init(message: String, mirrorFailures: [MirrorFailure] = [], notice: Notice? = nil, retryable: Bool = true) {
         self.message = message
         self.mirrorFailures = mirrorFailures
+        self.notice = notice
+        self.retryable = retryable
     }
 }
 

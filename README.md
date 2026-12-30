@@ -36,8 +36,8 @@ needs a re-install.
    **Files › On My iPhone › Minerva** (On My iPad on iPad); **Open Downloads** on the start screen goes there.
 
 **Books** come from LibGen first, with Project Gutenberg's public-domain collection as a fallback. **Papers** with a DOI
-are fetched from Sci-Hub first. Keyword paper searches resolve candidate DOIs through Crossref and then try Sci-Hub,
-falling back to arXiv and Semantic Scholar. Mirrors rotate, can be blocked by a network or region, and availability
+are fetched from Sci-Hub first, then from arXiv and Semantic Scholar's open-access links. Keyword paper searches resolve
+candidate DOIs through Crossref and then try Sci-Hub, falling back to arXiv. Mirrors rotate, can be blocked by a network or region, and availability
 varies, so not every title or paper can be fetched.
 
 ## Build

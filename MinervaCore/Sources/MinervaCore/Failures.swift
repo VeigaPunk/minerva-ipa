@@ -105,6 +105,39 @@ public enum DownloadFailure: Error, Equatable, Sendable {
         }
     }
 
+    /// The verdict on a downloaded file's first 1024 bytes, whatever Content-Type claimed: nil when the content
+    /// matches its extension, `.webPage` for a page or wrong file served as a book or paper, or `.storage` when
+    /// the file cannot be read. PDFs use the same "%PDF-" rule as `CatalogRepository.servesPdf`.
+    public init?(contentsOf url: URL, filename: String) {
+        guard let handle = try? FileHandle(forReadingFrom: url) else {
+            self = .storage
+            return
+        }
+        defer { _ = try? handle.close() }
+        let prefix: Data
+        do {
+            prefix = try handle.read(upToCount: 1024) ?? Data()
+        } catch {
+            self = .storage
+            return
+        }
+        switch URL(fileURLWithPath: filename).pathExtension.lowercased() {
+        case "pdf":
+            guard prefix.range(of: Data("%PDF-".utf8)) != nil else {
+                self = .webPage
+                return
+            }
+        case "epub":
+            guard prefix.starts(with: Data([0x50, 0x4B, 0x03, 0x04])) else {
+                self = .webPage
+                return
+            }
+        default:
+            break
+        }
+        return nil
+    }
+
     /// A transfer that ended with an error before any body was delivered.
     public init(transferError error: Error) {
         guard let urlError = error as? URLError else {

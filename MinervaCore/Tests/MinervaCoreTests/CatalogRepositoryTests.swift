@@ -149,6 +149,42 @@ final class CatalogRepositoryTests: XCTestCase {
         XCTAssertEqual(CatalogRepository.tooLarge, message)
     }
 
+    func testExpectedNoticesAreNotRetryableWhileFailuresStayRetryable() async throws {
+        let transport = FakeTransport { request in
+            switch request.url.host {
+            case "sci.bban.top": return Reply(404)
+            case "export.arxiv.org": return Reply(200, CatalogRepositoryTests.emptyAtom)
+            default: return Reply(200, "{\"openAccessPdf\":null}")
+            }
+        }
+        let repo = CatalogRepository(transport: transport)
+        do {
+            _ = try await repo.search(.books, String(repeating: "a", count: 513))
+            XCTFail("Expected a query-length notice")
+        } catch let notice as SearchError {
+            XCTAssertEqual("Use a search term of 512 characters or fewer.", notice.message)
+            XCTAssertEqual(.queryTooLong, notice.notice)
+            XCTAssertFalse(notice.retryable)
+        }
+        do {
+            _ = try await repo.search(.papers, "10.1234/a+b")
+            XCTFail("Expected a no-open-access-PDF notice")
+        } catch let notice as SearchError {
+            XCTAssertEqual(CatalogRepository.noOpenPdf, notice.message)
+            XCTAssertEqual(.noOpenPdf, notice.notice)
+            XCTAssertFalse(notice.retryable)
+        }
+
+        let timeout = CatalogRepository(transport: FakeTransport { _ in throw TransportError.timedOut })
+        do {
+            _ = try await timeout.search(.books, "dune")
+            XCTFail("Expected a timeout failure")
+        } catch let failure as SearchError {
+            XCTAssertTrue(failure.retryable)
+            XCTAssertNil(failure.notice)
+        }
+    }
+
     func testNoSilentTruncationOrEmptySearch() async throws {
         let transport = FakeTransport { _ in Reply(200, CatalogRepositoryTests.emptyJson) }
         let repo = CatalogRepository(transport: transport)

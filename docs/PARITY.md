@@ -36,14 +36,14 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 | 19 | Safe file names from titles (NFKC, no path or reserved characters, ≤ 200 UTF-8 bytes, `.epub`/`.pdf`) | ported | `DownloadNames`; name collisions get ` (1)`, ` (2)` … (Download Manager did this itself) |
 | 20 | Only `https` EPUB/PDF URLs are handed to the downloader | ported | `CatalogUrls.isDownloadUrl` |
 | 21 | Toasts: "Preparing download…", "Download started · Downloads", failure text mentioning Download Manager | adapted | In-app toast overlay; wording changed to "Download started · Files › Minerva". A failure names its reason: what each LibGen mirror answered when the file could not be resolved, an HTTP status, a web page instead of the file, a timeout, a dropped connection, or storage. A second message covers a transfer that fails after it started (Android left that to the notification) |
-| 22 | Download Manager saves whatever the server returns | adapted | A non-2xx answer or an HTML page (captcha, ads) is reported as a failed download instead of being saved as a broken `.pdf` |
-| 23 | System "download complete" notification that opens the file | deferred | Would need a notification-permission prompt; the Android app asks for no runtime permission. The card's Open action and the Files app cover the flow |
+| 22 | Download Manager saves whatever the server returns | adapted | A non-2xx answer, a `text/html` Content-Type or body bytes that do not match PDF/EPUB (a captcha or error page served as `application/octet-stream`, `application/xhtml+xml` or with no Content-Type) is reported as a failed download instead of being saved as a broken `.pdf` or `.epub` |
+| 23 | System "download complete" notification that opens the file | deferred | Would need a notification-permission prompt; the Android app asks for no runtime permission. The card's Open action and the Files app cover the flow; VoiceOver also announces when a download finishes |
 
 ### Added in Android 1.2.1 and 1.3.0
 
 | Feature in the released APK | Status | iOS notes |
 |---|---|---|
-| A Semantic Scholar link is checked for the `%PDF-` header before it is offered; a landing page counts as no open-access PDF | ported | `CatalogRepository.servesPdf` |
+| A Semantic Scholar link is checked for the `%PDF-` header before it is offered; a landing page counts as no open-access PDF | adapted | `CatalogRepository.servesPdf`; a host that is down, slow or busy is reported with **Try again** instead |
 | A result's button follows its download, then opens the file; a second tap does not download twice | ported | `DownloadControl`, `DownloadLedger` |
 | **Open Downloads** on the start screen | adapted | Opens the Files app at the Minerva folder |
 | Clear button in the search field | ported | `SearchBar`; it also returns to the start screen, which Back does on Android |
@@ -59,12 +59,12 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 | 26 | Screen structure: brand + tagline, segmented track, search field, source helper line, "How it works", results or state panel | ported | `ContentView` |
 | 27 | States: welcome with the Wisdom Owl medallion, loading (spinner revealed after 180 ms, 160 ms fades), empty, error with **Try again** | adapted | `StatePanel`; Android's message stays verbatim, with the LibGen mirror failures and network advice beneath |
 | 28 | Result cards: title (3 lines), authors (2 lines), `source · year · EXT`, tonal Download pill; results header with match count; fading list edge | ported | `ResultsList`, `ResultCard`; empty creators are hidden, and a creator that repeats the title is not shown again |
-| 29 | Portrait / landscape / short-window layouts (tighter spacing, inline "How it works", owl and tagline hidden under 480 dp height), 600 dp max content width | adapted | `Metrics`, measured from the window size; the tagline stays in landscape with tight spacing and stacks "How it works" at accessibility text sizes |
+| 29 | Portrait / landscape / short-window layouts (tighter spacing, inline "How it works", owl and tagline hidden under 480 dp height), 600 dp max content width | adapted | `Metrics`, measured from the window size; compact landscape scrolls the page with the state panel not scrolling itself, and at accessibility text sizes hides the tagline and "How it works" |
 | 30 | Edge-to-edge drawing with system-bar, cutout and keyboard insets | adapted | SwiftUI safe areas and keyboard avoidance; the list scrolls and dismisses the keyboard interactively |
 | 31 | Ripple feedback on buttons | adapted | Translucent press highlight in the same tint |
 | 32 | "How it works" text: "…then find it in Downloads." | adapted | "…then open it here or from Files › On My iPhone › Minerva." |
 | 33 | Launcher icon: Wisdom Owl adaptive icon (white background) | adapted | Single 1024 px iOS app icon composed from the same artwork on white |
-| 34 | TalkBack: headings, radio semantics on the segments, polite live regions, per-result download descriptions | adapted | VoiceOver header/selected traits, announcements for state changes and toasts, the same per-result labels |
+| 34 | TalkBack: headings, radio semantics on the segments, polite live regions, per-result download descriptions | adapted | VoiceOver header/selected traits, announcements for state changes, toasts and finished downloads, the same per-result labels |
 
 ## Platform and privacy
 
@@ -75,7 +75,7 @@ Status key: **ported** = same behaviour, re-implemented natively · **adapted** 
 | 37 | Internet permission only | ported | No entitlements, no usage-description keys, no permission prompts, no background modes |
 | 38 | Cleartext traffic disabled | ported | App Transport Security defaults (no exceptions) plus the HTTPS-only checks above |
 | 39 | `allowBackup="false"` | adapted | The app keeps no private data. Downloaded files in Documents are user files and follow the device's normal backup policy, like Android's shared Downloads folder |
-| 40 | Rotation keeps query, results and scroll position | ported | SwiftUI state survives size changes |
+| 40 | Rotation keeps query, results and scroll position | ported | SwiftUI state survives size changes; `ReadingSpot` carries the first visible card between the portrait list and the compact-landscape page |
 | 41 | Restoring query/results after the system kills the process (saved instance state) | deferred | iOS state restoration writes to disk, which conflicts with "no saved search history"; the app starts at the welcome screen |
 | 42 | Android 10+ (API 29), phone and tablet | adapted | iOS 16.0+, iPhone and iPad |
 | 43 | Self-signed APK, installable from the browser | adapted | Unsigned-entitlement IPA for sideloading (AltStore / SideStore / Sideloadly re-sign it with the user's Apple ID) |

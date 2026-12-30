@@ -14,6 +14,7 @@ final class ReleaseSmokeTests: XCTestCase {
     private static let welcomeTitle = "What would you like to read?"
     private static let errorTitle = "Search didn’t finish"
     private static let emptyTitle = "Nothing found"
+    private static let noOpenPdfBody = "No open-access PDF was found for this DOI."
     private static let tagline = "Find a book. Read a paper."
     private static let booksQuery = "middlemarch"
     private static let paperDOI = "10.1038/nature14539"
@@ -319,7 +320,8 @@ final class ReleaseSmokeTests: XCTestCase {
         let started = Date()
         var outcome = waitForOutcome(app, timeout: 150)
         step.note("seconds_to_answer", Int(Date().timeIntervalSince(started)))
-        if case .state(let title, let body, let hint) = outcome, title == Self.errorTitle {
+        if case .state(let title, let body, let hint) = outcome, title == Self.errorTitle,
+           body != Self.noOpenPdfBody {
             Screenshots.capture("\(shot)-search-error", in: self)
             step.note("first_attempt_error", [body, hint].filter { !$0.isEmpty }.joined(separator: " "))
             let retry = app.buttons["retryButton"]
@@ -342,6 +344,9 @@ final class ReleaseSmokeTests: XCTestCase {
             if title == Self.errorTitle {
                 // The app answered with its own catalog/mirror failure message: the network refused the runner.
                 step.block("the app showed its failure message twice: \(body)")
+            } else if body == Self.noOpenPdfBody {
+                // A completed DOI lookup without an open-access PDF is a non-gating outcome, not an app failure.
+                step.block("the DOI had no open-access PDF: \(body)")
             } else {
                 step.fail("\(empty): \(title) – \(body)")
             }

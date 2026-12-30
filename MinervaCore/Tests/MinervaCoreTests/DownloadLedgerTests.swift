@@ -93,6 +93,62 @@ final class DownloadLedgerTests: XCTestCase {
         XCTAssertEqual(.preparing, ledger.state("busy"))
     }
 
+    func testCancelWhilePreparingResetsToIdleAndDropsLateEvents() throws {
+        var ledger = DownloadLedger(firstSerial: 1)
+        let first = try XCTUnwrap(ledger.request("w"))
+        XCTAssertTrue(ledger.cancel("w"))
+        XCTAssertEqual(.idle, ledger.state("w"))
+        XCTAssertNotEqual(first.serial, ledger.serial("w"))
+        // The entry is kept: an old ticket cannot be adopted as an unknown transfer or start the download again.
+        XCTAssertFalse(ledger.progressed(first, half))
+        XCTAssertFalse(ledger.began(first))
+        XCTAssertFalse(ledger.failed(first))
+        XCTAssertFalse(ledger.finished(first, file))
+        XCTAssertFalse(ledger.withdrawn(first))
+        XCTAssertEqual(.idle, ledger.state("w"))
+        XCTAssertFalse(ledger.cancel("w"))
+
+        let retry = try XCTUnwrap(ledger.request("w"))
+        XCTAssertNotEqual(first.serial, retry.serial)
+        XCTAssertEqual(.preparing, ledger.state("w"))
+        XCTAssertFalse(ledger.failed(first))
+        XCTAssertEqual(.preparing, ledger.state("w"))
+    }
+
+    func testCancelWhileDownloadingResetsToIdleAndAllowsAFreshRequest() throws {
+        var ledger = DownloadLedger(firstSerial: 1)
+        let first = try XCTUnwrap(ledger.request("w"))
+        XCTAssertTrue(ledger.began(first))
+        XCTAssertTrue(ledger.progressed(first, half))
+        XCTAssertTrue(ledger.cancel("w"))
+        XCTAssertEqual(.idle, ledger.state("w"))
+        XCTAssertFalse(ledger.progressed(first, half))
+        XCTAssertFalse(ledger.failed(first))
+        XCTAssertFalse(ledger.finished(first, file))
+
+        let retry = try XCTUnwrap(ledger.request("w"))
+        XCTAssertTrue(ledger.began(retry))
+        XCTAssertEqual(.downloading(DownloadProgress(written: 0, expected: -1)), ledger.state("w"))
+        // Progress and cancellation from the cancelled transfer never touch the new transfer.
+        XCTAssertFalse(ledger.progressed(first, half))
+        XCTAssertFalse(ledger.failed(first))
+        XCTAssertEqual(.downloading(DownloadProgress(written: 0, expected: -1)), ledger.state("w"))
+    }
+
+    func testCancelLeavesIdleAndSettledEntriesAlone() throws {
+        var ledger = DownloadLedger(firstSerial: 1)
+        XCTAssertFalse(ledger.cancel("missing"))
+        let ticket = try XCTUnwrap(ledger.request("done"))
+        XCTAssertTrue(ledger.finished(ticket, file))
+        XCTAssertFalse(ledger.cancel("done"))
+        XCTAssertEqual(.finished(file), ledger.state("done"))
+
+        let failed = try XCTUnwrap(ledger.request("failed"))
+        XCTAssertTrue(ledger.failed(failed))
+        XCTAssertFalse(ledger.cancel("failed"))
+        XCTAssertEqual(.failed, ledger.state("failed"))
+    }
+
     func testProgressFraction() {
         XCTAssertEqual(0.5, half.fraction)
         XCTAssertEqual(1, DownloadProgress(written: 120, expected: 100).fraction)

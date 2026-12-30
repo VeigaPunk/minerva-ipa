@@ -13,6 +13,9 @@ final class SearchModel: ObservableObject {
     @Published private(set) var errorMessage = ""
     /// Why each LibGen mirror was skipped before the search failed; set and cleared with `errorMessage`.
     private(set) var errorMirrors: String?
+    /// False for expected non-retryable notices (no open PDF, over-length query), which also use their own title.
+    private(set) var errorCanRetry = true
+    private(set) var errorNoticeTitle: String?
     @Published private(set) var helperShowsError = false
     /// Bumped on every render so the state panel fades in again, even LOADING → LOADING.
     @Published private(set) var renderID = 0
@@ -71,6 +74,8 @@ final class SearchModel: ObservableObject {
         submittedQuery = term
         errorMessage = ""
         errorMirrors = nil
+        errorCanRetry = true
+        errorNoticeTitle = nil
         works = []
         render(.loading)
         pending = Task { [repository] in
@@ -78,7 +83,14 @@ final class SearchModel: ObservableObject {
                 let result = try await repository.search(category, term)
                 self.showResults(generation, result)
             } catch let notice as SearchError {
-                self.showError(generation, notice.message, mirrors: MirrorFailure.list(notice.mirrorFailures))
+                let title: String?
+                switch notice.notice {
+                case .queryTooLong: title = Strings.queryTooLongTitle
+                case .noOpenPdf: title = Strings.emptyTitle
+                case nil: title = nil
+                }
+                self.showError(generation, notice.message, mirrors: MirrorFailure.list(notice.mirrorFailures),
+                               canRetry: notice.retryable, title: title)
             } catch {
                 // A superseded or cleared search is dropped by the generation guard. Any other ending, including a
                 // cancellation nobody asked for, must leave the loading panel: loading never outlives its search.
@@ -100,11 +112,14 @@ final class SearchModel: ObservableObject {
         render(result.isEmpty ? .empty : .results)
     }
 
-    private func showError(_ generation: Int, _ message: String, mirrors: String?) {
+    private func showError(_ generation: Int, _ message: String, mirrors: String?, canRetry: Bool = true,
+                           title: String? = nil) {
         guard generation == searchGeneration, !Task.isCancelled else { return }
         pending = nil
         errorMessage = message.trimmingCharacters(in: .whitespacesAndNewlines)
         errorMirrors = mirrors
+        errorCanRetry = canRetry
+        errorNoticeTitle = title
         render(.error)
     }
 
@@ -113,6 +128,8 @@ final class SearchModel: ObservableObject {
         submittedQuery = ""
         errorMessage = ""
         errorMirrors = nil
+        errorCanRetry = true
+        errorNoticeTitle = nil
         works = []
         render(.welcome)
     }
@@ -161,7 +178,8 @@ final class SearchModel: ObservableObject {
             return StateCopy(title: Strings.emptyTitle, body: Strings.emptyBody(category, submittedQuery), hint: nil)
         case .error:
             let body = errorMessage.isEmpty ? Strings.errorFallback : errorMessage
-            return StateCopy(title: Strings.errorTitle, body: body, hint: Strings.errorHint(for: body, mirrors: errorMirrors))
+            return StateCopy(title: errorNoticeTitle ?? Strings.errorTitle, body: body,
+                             hint: Strings.errorHint(for: body, mirrors: errorMirrors))
         case .results:
             return StateCopy()
         }

@@ -116,8 +116,9 @@ private final class FixtureResponse: HTTPResponse {
 /// Slow on purpose so UI-test screenshots can catch the progress; the opt-in first-step pause also guards the toast.
 @MainActor
 final class FixtureDownloader {
-    func run(_ work: Work, _ ticket: DownloadLedger.Ticket, center: DownloadCenter) {
+    func run(_ work: Work, _ ticket: DownloadLedger.Ticket, center: DownloadCenter) -> Task<Void, Never> {
         Task {
+            defer { center.preparationFinished(work.id, ticket: ticket) }
             do {
                 let filename = try DownloadNames.filename(work.title, work.fileExtension)
                 try await Task.sleep(nanoseconds: 600_000_000)
@@ -132,6 +133,7 @@ final class FixtureDownloader {
                         try await Task.sleep(nanoseconds: 8_000_000_000)
                     }
                 }
+                try Task.checkCancellation()
                 let data = epub ? FixtureFiles.epub(for: work) : FixtureFiles.pdf(for: work)
                 center.finished(ticket, try DownloadFiles.write(data, as: filename))
             } catch is CancellationError {
